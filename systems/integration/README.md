@@ -31,6 +31,7 @@ status: integration_guide
 |S10|生物、NPC 或任務|現行+可用|systems/creatures/README.md systems/characters/README.md systems/CORE_MECHANICS_SPEC.md|
 |S11|戰鬥、技能或 Boss|現行|systems/CORE_MECHANICS_SPEC.md systems/combat/README.md systems/skills/README.md systems/bosses/README.md docs/demos/floor-001/palette.js#mountBar,readSlot,highlight docs/demos/floor-001/practice.js#createPractice|
 |S12|美術與模型載入|現行+可用|ART_DIRECTION_BIBLE.md lore/STRATA_BIBLE.md docs/demos/floor-001/env-model-loader.js#loadEnvGlb docs/demos/floor-001/town-assets.js#createTownPBRMaterials|
+|S16|劍技的發動、前搖、命中段、硬直、冷卻與輸入緩衝|可用|docs/shared/skill-core/README.md docs/shared/skill-core/skill-core.js#createSkillCore,skillFromSpec|
 
 只需機讀清單時可執行 `python3 scripts/validate_integration.py --json`。無 Python 時直接讀兩表。索引完整不證明樓層有載入。
 
@@ -131,6 +132,9 @@ F028、032 共享 F1/palette.js 的 mountBar、readSlot、highlight，F028 另�
 讀 `ART_DIRECTION_BIBLE.md`、`lore/STRATA_BIBLE.md`、`assets/README.md` 及本層環境。1 單位 1 公尺，Y 向上。建物可查 `F1/env-model-loader.js` 的 loadEnvGlb，確認 ./models/env/ 與空值回退，成功才掛載 result.group。共用 PBR 查 `F1/textures/pbr/`。漫反射 sRGB，法線、粗糙度等資料圖 NoColorSpace。檢查材質、尺度、接地、碰撞、LOD、陰影、局部風格、作者與逐件授權。共享快取按所有權釋放。圖片 ≤500 KB，GLB 按 CI ≤3 MB。超過 1 MB 的新增 GLB 見 E08，Gold 的 WebP 與手冊 KTX2 要求不同，遇衝突列明適用對象，勿擅自豁免。
 
 F040、059 引用 F1/town-assets.js 的 createTownPBRMaterials。檢查風場參數與貼圖所有權，驗重入材質未失效。
+
+### S16　劍技執行核心
+戰鬥中要施放 `systems/skills` 規格的劍技時查 `shared/skill-core/README.md`。第一版，可選用，不含畫面，數值沿用規格並標 provisional。`skillFromSpec(spec,{floor})` 把 frontmatter 的 `combat_spec.frames_60fps`、`hit_frames_60fps`、`hit_multiplier` 轉成執行資料；沒有 combat_spec 時由動作時間與硬直推算。冷卻只取 `floor_tuning` 中傳入樓層的值，全塔預設無冷卻。`createSkillCore({skills,proficiency,allowed,buffer,connect,canConnect,bindings})` 每 1/60 秒 `step()` 回傳 start、hit、end、interrupted 事件，`state` 給動畫與判定。忙碌時按鍵緩衝 `buffer` 格；不允許通用取消，收招尾段只有 `canConnect` 允許的組合可銜接（核心規範 Skill Connect）。`dispatch` 接 S08 adapter 的 `combat.skill`、`combat.burst`。動畫、Hitbox、傷害、體力（#315）留在樓層或 S11。驗冷卻、硬直緩衝、連段窗口、被打斷，執行 `node --test docs/shared/skill-core/tests/*.test.mjs`。
 
 ## 3　沿功能查漏，沒有共用程式也要核對資料契約
 
