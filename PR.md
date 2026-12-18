@@ -55,6 +55,8 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/build_floor_024_gat
 - 檔名、路徑、高度、配色與授權都不變，`manifest.json` 只更新 `size_kb` 與 `triangles`。
 - 原作者與維護者的同意：本樓層使用者已同意直接覆蓋共用檔，而不是另存一份低面數版本。
 
+- **面數規範**：`systems/integration/README.md` 建議核心 NPC 15k–30k 面。本 PR 先從 221k 降到 46k（約 1/5），外觀不變；若需要再降到 30k 以內，可在後續 PR 處理。
+
 ### 測試方式
 
 1. 檢查數字：
