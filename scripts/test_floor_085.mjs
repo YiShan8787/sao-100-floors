@@ -693,7 +693,7 @@ await test("審查修正：H 熱鍵限 ?debug、希爾文卸載釋放、播放�
   assert.match(rd("post.js"), /qW = Math\.max\(1, W >> 2\)/);
 });
 await test('合照（S37）：共用模組與第 24 層相同、姿勢 A/C/D、樓層名浮水印、P 鍵與頂列相機鈕、戰鬥與手機面數檢查', async () => {
-  const { groupPoses, poseFor } = await import('../docs/demos/floor-085/group-poses.js');
+  const { groupPoses, poseFor } = await import('../docs/demos/floor-024/group-poses.js');
   assert.deepEqual(groupPoses.map((p) => p.id), ['cross', 'peace', 'signature']);
   for (const set of groupPoses) for (const [id, slot] of [['kirito', 'center'], ['asuna', 'left'], ['yuuki', 'right']]) assert.ok(poseFor(set, id, slot), `${set.id} ${id}`);
   const { watermarkText, readiness } = await import('../docs/shared/group-photo/group-photo-core.js');
