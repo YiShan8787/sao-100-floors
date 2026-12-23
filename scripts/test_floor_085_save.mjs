@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openSave as open24, saveKey as key24 } from '../docs/demos/floor-024/save.js';
 import { bufferSave } from '../docs/shared/aincrad-save/floor-save.js';
+import { STORAGE_NOTICE, TEMP_NOTICE } from '../docs/shared/aincrad-save/notices.js';
 import { FILE, KEYS, NOTICE, openFloorSave, loadExp, saveExp } from '../docs/demos/floor-085/save.js';
 import { SavePanel } from '../docs/demos/floor-085/save-panel.js';
 import { Quest, SAVE_KEY, SIDE_KEY } from '../docs/demos/floor-085/quest.js';
@@ -71,7 +72,7 @@ test('Boss 戰中不寫入進度；戰前的變動、設定與主角照存；結
 test('不能使用儲存（私密模式）：遊戲照玩，只提示一次', async () => {
   const no = () => { throw new Error('SecurityError'); }, { store, told, clock } = await open({ length: 0, key: no, getItem: no, setItem: no, removeItem: no });
   const w = createWallet(store); w.add(5); clock.run(); w.add(5); clock.run(); store.flush();
-  assert.equal(store.getItem(KEYS.col), '1630'); assert.deepEqual(told, [NOTICE.blocked]); assert.equal(store.problem(), NOTICE.blocked);
+  assert.equal(store.getItem(KEYS.col), '1630'); assert.deepEqual(told, [NOTICE.blocked]); assert.equal(store.problem(), STORAGE_NOTICE.zh);
 });
 
 test('空間不足：進度留在記憶體，有空間後自動補存', async () => {
@@ -86,7 +87,7 @@ test('空間不足：進度留在記憶體，有空間後自動補存', async ()
 test('存檔毀損或來自較新版本：原文不動並留一份，重新開始後才寫入', async () => {
   for (const bad of ['{x', '{"format":"floor-085-save","version":2,"data":{}}', '{"format":"floor-024-save","version":1,"data":{}}']) {
     const s = box({ [FILE.saveKey]: bad }), { store, told, clock } = await open(s);
-    assert.equal(store.problem(), NOTICE.damaged); store.setItem(KEYS.col, '3'); clock.run();
+    assert.ok(store.problem().startsWith(TEMP_NOTICE.zh)); store.setItem(KEYS.col, '3'); clock.run();
     assert.equal(s.getItem(FILE.saveKey), bad); assert.equal(s.getItem(FILE.saveKey + '.damaged'), bad); assert.deepEqual(told, [NOTICE.damaged]);
     assert.deepEqual(store.reset(), { ok: true }); assert.deepEqual(stored(s), {}); assert.equal(s.getItem(FILE.saveKey + '.damaged'), bad);
   }

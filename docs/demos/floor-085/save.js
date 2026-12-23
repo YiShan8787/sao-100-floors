@@ -1,5 +1,6 @@
 // 本層進度的唯一入口：任務、背包、Col、經驗值、主角與設定都存在同一份有版本的存檔（鍵 floor-085:save）。
 // 做法在共用模組 docs/shared/aincrad-save/floor-save.js（和第 24 層同一份），這裡只有本層的名稱與舊鍵處理。
+import { STORAGE_NOTICE, TEMP_NOTICE } from '../../shared/aincrad-save/notices.js';
 import { createFloorSave, bufferSave } from '../../shared/aincrad-save/floor-save.js';
 
 // 存檔裡的名稱。前十個是改版前直接放在 localStorage 的鍵，名稱與內容格式都不變，第一次開啟時搬進存檔。
@@ -20,6 +21,9 @@ export const NOTICE = {
   tab: '另一個分頁有較新的進度，這個分頁不再保存。重新整理即可接續',
 };
 
+// 「存檔」分頁裡的完整說明，與共用存檔同一份文字；上面的是畫面中央一閃而過的短句
+const DETAIL = { ...NOTICE, blocked: STORAGE_NOTICE.zh, damaged: TEMP_NOTICE.zh + '要恢復保存，請匯入備份或重新開始。' };
+
 /** hold()：Boss 戰進行中回 true，期間的變動等戰鬥結束才一起寫入；notify(文字) 顯示提示 */
 export async function openFloorSave({ storage, now, hold, notify = () => {}, ...rest } = {}) {
   const save = await FILE.openSave({ ...(storage ? { storage } : {}), ...(now ? { now } : {}) });
@@ -30,7 +34,7 @@ export async function openFloorSave({ storage, now, hold, notify = () => {}, ...
     let bad = false; try { const o = JSON.parse(text); bad = k === KEYS.quest && o?.v !== 1; } catch { bad = true; }
     if (bad && store.getItem(k + '.damaged') === null) store.setItem(k + '.damaged', text);
   }
-  return Object.assign(store, { problem: () => { const i = store.info(), code = i.trouble || (i.damaged ? 'damaged' : ''); return code ? NOTICE[code] : ''; } });
+  return Object.assign(store, { problem: () => { const i = store.info(), code = i.trouble || (i.damaged ? 'damaged' : ''); return code ? DETAIL[code] : ''; } });
 }
 
 /** 累積經驗值；等級由 combat.js 的 growthAt 從它算出，不另外存 */
