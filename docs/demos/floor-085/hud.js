@@ -147,19 +147,3 @@ export class Hud {
   }
 }
 
-// 觸控搖桿
-export function joystick(el, knob) {
-  const st = { x: 0, y: 0, id: null };
-  const rect = () => el.getBoundingClientRect();
-  const move = (e) => {
-    const r = rect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2;
-    let dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R; const L = Math.hypot(dx, dy);
-    if (L > 1) { dx /= L; dy /= L; }
-    st.x = dx; st.y = dy; knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
-  };
-  el.addEventListener('pointerdown', (e) => { st.id = e.pointerId; el.setPointerCapture(e.pointerId); move(e); e.stopPropagation(); });
-  el.addEventListener('pointermove', (e) => { if (e.pointerId === st.id) move(e); });
-  const end = (e) => { if (e.pointerId !== st.id) return; st.id = null; st.x = st.y = 0; knob.style.transform = ''; };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
-  return st;
-}

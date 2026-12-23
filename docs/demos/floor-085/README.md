@@ -66,7 +66,7 @@ python -m http.server 3000 --bind localhost --directory docs
 
 ## 共用模組
 
-只引用，不修改也不複製共用檔。
+只引用，不修改也不複製共用檔。第 24 層優化過的項目兩層用同一份檔案，`scripts/test_floor_085_shared.mjs` 會檢查本層仍在引用、沒有另寫複本；新增共用項目時在該檔加一列。
 
 | 模組 | 用途 |
 | --- | --- |
