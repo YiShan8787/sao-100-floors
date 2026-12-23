@@ -22,6 +22,7 @@ import { loadModels, placeBuildings, Foes, Boss } from './models.js';
 import { Quest, SLUICE, INN_PRICE, SPOTS as QSPOTS, minimapPois } from './quest.js';
 import { Sfx, stepSurface } from './sfx.js';
 import { startSound } from './phone.js';
+import { createRollDust } from '../floor-024/roll-dust.js';
 import { Journal } from './journal.js';
 import { createBag, rollDrops, BOSS_COL, ITEMS, itemInfo } from './drops.js';
 import { LIFE_DATA } from './life-data.js';
@@ -347,6 +348,11 @@ function tryMove(nx, ny) {
   else if (ok(nx, state.y)) state.x = nx;
   else if (ok(state.x, ny)) state.y = ny;
 }
+// 翻滾時劍放平，伸出約 1.5 公尺：滾動方向（turn 度，左為正）的右邊沒有空間就回報
+const tight = (turn) => { const a = state.yaw - turn * Math.PI / 180 + Math.PI / 2; return [0.7, 1, 1.3, 1.55].some((r) => collider.blocked(state.x + Math.sin(a) * r, state.y + Math.cos(a) * r, 0.05)); };
+// 腳下的高度，以及身體朝向（turn 度，左為正）前後 0.7 公尺的坡度：在斜坡上翻滾時身體跟著傾斜。只有一邊高低不同是台階邊緣，不算斜坡
+const groundAt = (x, y) => Math.max(heightAt(x, y), WATER_LEVEL - 0.6, deckAt(x, y), plazaTop(x, y));
+const slope = (turn) => { const a = state.yaw - turn * Math.PI / 180, x = Math.sin(a) * 0.7, y = Math.cos(a) * 0.7; const h = groundAt(state.x, state.y), up = groundAt(state.x + x, state.y + y) - h, down = h - groundAt(state.x - x, state.y - y); return up * down > 0 ? Math.max(-0.6, Math.min(0.6, (up + down) / 1.4)) : 0; };
 let hallDim = 0;
 const fight = new Fight({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove,
   onRespawn: () => { potions?.stop(); const n = NODES.find((m) => m.id === (state.lastNode === 'hall' ? 'sluice' : state.lastNode)) || NODES[0]; travel(n); hud.flash(`在 ${n.short} 重新站起`); },
@@ -357,7 +363,7 @@ live.fight = fight; fight.exp = fight.expFrom = loadExp(store); let savedExp = f
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const feel = createFeel({ vibrate: browserVibrate(), reducedMotion: still.matches });
 { const own = fight.pop.bind(fight); fight.pop = (text, wp, cls = '') => { if (cls === 'hurt') feel.emit('hurt'); else if ((cls === '' || cls === 'crit') && /\d/.test(text)) feel.landed({ crit: cls === 'crit' }); return own(text, wp, cls); }; }
-// 角色動作跟著戰鬥：攻擊、劍技、閃避
+// 角色動作跟著戰鬥：攻擊、劍技、翻滾
 // 劍技名稱跟著目前角色（數值仍是 combat.js 的 arc／leap）
 if (hero) { const own = fight.pc.skill.bind(fight.pc); fight.pc.skill = (id) => { const s = own(id); return s && { ...s, name: hero.skillName(id) || s.name }; }; }
 if (hero) for (const [k, run] of [['attack', () => hero.attack()], ['skill', (id) => hero.attack(id)], ['dodge', () => hero.dodge()]]) {
@@ -368,6 +374,18 @@ for (const f of foes.list) f.g.traverse((o) => { if (o.isMesh) lightBeast(o.mate
 if (hero) for (const p of hero.party()) hero.loaded(p.id).then((h) => lightPeople(h.holder)).catch(() => {});
 // 音速衝擊鍵（L）的特寫：先停住戰鬥、喊出招式名，再出招（burst.js，共用 docs/shared/burst）
 const burst = hero ? createHeroBurst({ fight, hero, foes, boss, state, collider, heightAt, canvas: renderer.domElement }) : null;
+// 翻滾的起步、背著地與起身：各一次腳步聲與少量塵土或水花。每次 [走到幾成、幾團]
+const rollDust = createRollDust(scene, { calm: still.matches }), CONTACTS = [[0, 3], [0.3, 4], [0.77, 3]];
+let rolledTo = 0;
+function rollContacts(ph) {
+  const now = fight.roll?.share ?? 0;
+  for (const [at, n] of CONTACTS) if (now > at && rolledTo <= at) {
+    const kind = stepSurface(state.lastNode || 'nidrat', heightAt(state.x, state.y) < WATER_LEVEL - 0.1);
+    sfx.play(kind);
+    rollDust.puff([state.x, ph, -state.y], [0, 0], n, { 'step-water': 'water', 'step-stone': 'stone' }[kind] ?? 'mud');
+  }
+  rolledTo = now;
+}
 const story = new Story({ scene, quest, hud, collider, state, lowSpec, onTravel: (id) => travel(NODES.find((n) => n.id === id)), fight });
 await story.loadNpcs();
 for (const n of [...Object.values(story.npcs), ...story.folk]) lightPeople(n.g);
@@ -790,11 +808,12 @@ function frame() {
     returnSeen = true; store.setItem(KEYS.returnSeen, '1'); bossLines.group('return');
   }
   const gh = heightAt(state.x, state.y);
-  const ph = Math.max(gh, WATER_LEVEL - 0.6, deckAt(state.x, state.y), plazaTop(state.x, state.y));
+  const ph = groundAt(state.x, state.y);
   if (!photo?.busy) {
-  player.position.set(state.x, ph + (!hero && mag > 0.08 ? Math.abs(Math.sin(t * 10)) * 0.06 : 0), -state.y);
+  player.position.set(state.x, ph + (!hero && mag > 0.08 && !fight.roll ? Math.abs(Math.sin(t * 10)) * 0.06 : 0), -state.y);
   player.rotation.y = -state.yaw;
-  hero?.update(dt, { time: t, fighting: fight.pc.guarding || !!fight.swing || !!burst?.cutting });
+  rollContacts(ph);
+  hero?.update(dt, { time: t, fighting: fight.pc.guarding || !!fight.swing || !!burst?.cutting, roll: burst?.cutting ? null : fight.roll, tight, slope });
   }
   // 鏡頭
   // 鏡頭被地形擋住時往角色拉近（谷道、岩壁）
@@ -832,6 +851,8 @@ function frame() {
   camera.position.set(cx, ch, -cy);
   camera.lookAt(state.x, ph + 1.5, -state.y);
   if (burst?.cutting) burst.aim(camera, ph); // 特寫鏡頭
+  camera.updateMatrixWorld();
+  rollDust.update(dt, camera);
   { const v = feel.step(dt, hud.open || story.open || !!burst?.cutting); camera.position.x += v.x; camera.position.y += v.y; camera.position.z += v.z; camera.rotateZ(v.roll); }
   photo?.update(dt); // 合照：鏡頭與三人姿勢，在本層鏡頭之後；下面的距離剔除用合照鏡頭
   if (photo?.busy) photoTrim.update();

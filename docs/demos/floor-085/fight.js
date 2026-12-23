@@ -1,8 +1,9 @@
-// 第 85 層戰鬥：玩家連擊／劍技／閃避／格擋、野外魔物追擊與預兆攻擊、三頭漩渦 Boss 戰與結算。
+// 第 85 層戰鬥：玩家連擊／劍技／翻滾／格擋、野外魔物追擊與預兆攻擊、三頭漩渦 Boss 戰與結算。
 // 規則與數值在 combat.js（純邏輯），這裡負責畫面、動作與輸入。
 import * as T from '../floor-041/three.module.min.js';
 import { BOSS_COL } from './drops.js';
-import { PlayerCombat, PLAYER, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD, angDiff , FOE_BODY, foeExp, bossExp } from './combat.js';
+import { PlayerCombat, PLAYER, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD, angDiff , FOE_BODY, foeExp, bossExp, rollShare } from './combat.js';
+import { rollWay } from '../floor-024/roll.js';
 import { NODES, heightAt, walkable , WATER_LEVEL } from './data.js';
 
 const IMPACT = 0.5; // 攻擊動作片段中的命中點比例
@@ -11,6 +12,7 @@ const HEAD_COL = { L: '#ff5a3a', M: '#ffb02e', R: '#4fb6ff' };
 const hall = NODES.find((n) => n.id === 'hall');
 const $ = (id) => document.getElementById(id);
 const dirTo = (ax, ay, bx, by) => Math.atan2(bx - ax, by - ay); // 與玩家 yaw 同慣例
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function ring(r0, r1, color) {
   const m = new T.Mesh(new T.RingGeometry(r0, r1, 40), new T.MeshBasicMaterial({ color, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, side: T.DoubleSide }));
@@ -28,7 +30,7 @@ export class Fight {
     Object.assign(this, { scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, onRespawn, onBossDefeated });
     this.pc = new PlayerCombat();
     this.tri = new Trihead();
-    this.swing = null; this.dash = null; this.spin = 0; this.deadT = 0;
+    this.swing = null; this.dash = null; this.roll = null; this.deadT = 0;
     this.kills = 0; this.parries = 0; this.exp = 0; this.expFrom = 0;
     this.pivot = player.userData.pivot; this.rig = player.userData.rig;
     // 魔物戰鬥欄位
@@ -109,9 +111,22 @@ export class Fight {
   dodge(moveAngle) {
     const d = this.pc.dodge(); if (!d) return false;
     this.swing = null;
-    this.dash = { a: moveAngle ?? this.state.yaw + Math.PI, v: d.dist / d.dur, t: d.dur };
-    this.spin = 0.35;
+    // 往推的方向滾；沒推方向時離開敵人（沒有敵人則往背後）。起身時面向敵人；沒有敵人時，後滾翻維持原來的面向，其餘面向滾的方向。
+    const yaw = this.state.yaw, foe = this.softLock(), a = moveAngle ?? (foe ?? yaw) + Math.PI;
+    const { back, turn } = rollWay(yaw - a), end = foe ?? (back ? yaw : a);
+    // 身體先轉向滾的方向，滾動期間不變，起身時再轉完剩下的角度 rest
+    const rest = wrap(turn - (yaw - end));
+    this.dash = { a, dist: d.dist, dur: d.dur, t: d.dur, yaw, back, turn, by: rest - turn };
     return true;
+  }
+  // 翻滾中的一幀：位置、朝向，以及給 hero.js 的姿勢進度
+  rollOn(d, dt) {
+    const st = this.state, was = 1 - d.t / d.dur; d.t = d.t - dt < 1e-6 ? 0 : d.t - dt;
+    const now = 1 - d.t / d.dur, far = d.dist * (rollShare(now) - rollShare(was)), k = Math.min(1, Math.max(0, (now - 0.2) / 0.52));
+    this.tryMove(st.x + Math.sin(d.a) * far, st.y + Math.cos(d.a) * far);
+    st.yaw = d.yaw + d.by * k;
+    this.roll = { share: now, back: d.back, turn: d.turn + d.by * k };
+    if (d.t <= 0) this.dash = null;
   }
   guard(on) { this.pc.guard(on); }
   get busy() { return this.pc.busy > 0 || this.pc.dead || !!this.pc.status.stun; }
@@ -394,7 +409,7 @@ export class Fight {
   update(dt, t) {
     const pc = this.pc, st = this.state;
     pc.tick(dt);
-    if (pc.guarding) { const a = this.tri.engaged ? dirTo(st.x, st.y, hall.x, hall.y) : this.softLock(); if (a !== null) st.yaw = a; }
+    if (pc.guarding && !this.dash) { const a = this.tri.engaged ? dirTo(st.x, st.y, hall.x, hall.y) : this.softLock(); if (a !== null) st.yaw = a; }
     // 揮劍
     const sw = this.swing;
     if (sw) {
@@ -406,13 +421,15 @@ export class Fight {
       if (sw.t >= sw.dur) { this.swing = null; this.rig.rotation.y = 0; }
     } else if (pc.guarding) this.pivot.rotation.set(-1.2, 0, 1.4);
     else this.pivot.rotation.set(0.2, 0, 0.3);
-    // 衝刺／閃避
-    if (this.dash) {
+    // 衝刺／翻滾
+    this.roll = null;
+    if (this.dash?.dur) this.rollOn(this.dash, dt);
+    else if (this.dash) {
       const d = this.dash, s = Math.min(dt, d.t);
       this.tryMove(st.x + Math.sin(d.a) * d.v * s, st.y + Math.cos(d.a) * d.v * s);
       d.t -= dt; if (d.t <= 0) this.dash = null;
     }
-    if (this.spin > 0) { this.spin -= dt; this.rig.rotation.x = (1 - this.spin / 0.35) * Math.PI * 2; if (this.spin <= 0) this.rig.rotation.x = 0; }
+    this.rig.rotation.x = this.roll ? this.roll.share * Math.PI * 2 * (this.roll.back ? 1 : -1) : 0;
     this.updateFoes(dt);
     // Boss 接戰
     const dh = Math.hypot(st.x - hall.x, st.y - hall.y);
