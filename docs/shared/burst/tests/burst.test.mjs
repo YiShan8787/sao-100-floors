@@ -91,3 +91,19 @@ test('overlay mounts in the container, shows phases, hides on null, and cleans u
   assert.equal(host.children.length, 0);
   assert.equal(doc.head.children.length, 0);
 });
+
+test('hide fades the HUD out during the cut-in only; foot puts the name at the bottom', () => {
+  const doc = fakeDoc(), on = new Set();
+  doc.documentElement = { classList: { toggle: (k, v) => v ? on.add(k) : on.delete(k), remove: k => on.delete(k) } };
+  const o = createBurstOverlay({ doc, id: 'b', foot: true, hide: 'body>:not(#stage)' }), c = createCinema({ length: 2 });
+  assert.match(doc.head.children[0].textContent, /\.b-shown :is\(body>:not\(#stage\)\)\{opacity:0!important;pointer-events:none!important/);
+  assert.match(doc.head.children[0].textContent, /#b\.cut \.name\{top:auto;bottom:/);
+  c.start(skill, 'red'); o.render(c.view());
+  assert.ok(on.has('b-shown'));
+  o.render(null); // paused: a dialog may be open
+  assert.ok(!on.has('b-shown'));
+  o.render(c.view()); c.step(); c.step(); o.render(c.view());
+  assert.ok(!on.has('b-shown') && on.has('b-back'));
+  o.destroy();
+  assert.equal(on.size, 0);
+});
