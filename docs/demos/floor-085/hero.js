@@ -1,10 +1,11 @@
-// 第 85 層玩家角色：沿用第 24 層已審過的英雄模型（hero_*.glb，手機用 _low）與它的步態、姿勢程式。
+// 第 85 層玩家角色：沿用第 24 層的英雄模型（手機用 hero_*_phone.glb；桌機用原模型，影子用 hero_*_shade.glb）與它的步態、姿勢程式。
 // 碰撞仍是 fight.js／world.js 的膠囊判定，這裡只換畫面上的模型。模型載入失敗時回傳 null，world.js 保留舊的簡化人形。
 import * as T from '../floor-041/three.module.min.js';
 import { getSmartGltfLoader } from '../floor-001/glb-rig-loader.js';
 import { heroes as fighters } from '../floor-024/combat-data.js';
 import { gaits, createGait } from '../floor-024/gait.js';
 import { gaitMode, topOf, longRun, stepLength } from './pace.js';
+import { loadHero, outlineOnly } from '../floor-024/hero-shade.js';
 import { createPoser } from '../floor-024/poses.js';
 import { begin, lengthOf, poseAt } from '../floor-024/moves.js';
 import * as kirito from '../floor-024/kirito.js';
@@ -13,12 +14,12 @@ import * as yuuki from '../floor-024/yuuki.js';
 import { paintExpression } from '../../shared/avatar/expression.js';
 
 const DIR = '../floor-024/';
-// 第 24 層的隊伍：桐人、亞絲娜、有紀，預設桐人。手機用本層的 _phone（各約 6k 面，表情留在獨立臉部網格；武器也用減半的 _phone）
+// 第 24 層的隊伍：桐人、亞絲娜、有紀，預設桐人。手機的武器用本層減半的 _phone
 const PH = './models/';
 const ROSTER = [
-  { id: 'kirito', name: '桐人', mod: kirito, letter: 'K', arms: 'arms.glb', phone: PH + 'hero_kirito_phone.glb', phoneArms: PH + 'arms_phone.glb' },
-  { id: 'asuna', name: '亞絲娜', mod: asuna, letter: 'A', arms: 'arms.glb', phone: PH + 'hero_asuna_phone.glb', phoneArms: PH + 'arms_phone.glb' },
-  { id: 'yuuki', name: '有紀', mod: yuuki, letter: 'Y', arms: 'arms_yuuki.glb', phone: PH + 'hero_yuuki_phone.glb', phoneArms: PH + 'arms_yuuki_phone.glb' }
+  { id: 'kirito', name: '桐人', mod: kirito, letter: 'K', arms: 'arms.glb', phoneArms: PH + 'arms_phone.glb' },
+  { id: 'asuna', name: '亞絲娜', mod: asuna, letter: 'A', arms: 'arms.glb', phoneArms: PH + 'arms_phone.glb' },
+  { id: 'yuuki', name: '有紀', mod: yuuki, letter: 'Y', arms: 'arms_yuuki.glb', phoneArms: PH + 'arms_yuuki_phone.glb' }
 ];
 // 第 85 層的兩個劍技鍵（combat.js 的 arc／leap，數值不變）各角色對應第 24 層招式資料裡的劍技：動作與顯示名稱跟著換。
 // 第 24 層沒有有紀專屬的招式組（她沿用桐人的單手劍動作），這裡從單手劍招式另選兩招，與桐人區隔。
@@ -29,6 +30,8 @@ const SKILLS = {
   yuuki: { arc: { move: 'snake_bite', name: '蛇咬' }, leap: { move: 'rage_spike', name: '憤怒刺擊' } }
 };
 export const skillName = (hero, kind) => SKILLS[hero]?.[kind]?.name;
+// 該劍技在第 24 層招式資料裡的代號（burst.js 用來查招式小字）
+export const skillMove = (hero, kind) => SKILLS[hero]?.[kind]?.move;
 export const roster = () => ROSTER.map((r, i) => ({ slot: i + 1, id: r.id, name: r.name }));
 let fitted = false;
 function fit() {
@@ -38,8 +41,9 @@ function fit() {
 
 async function loadOne(entry, low) {
   const loader = getSmartGltfLoader();
-  const [{ scene: model }, { scene: kit }] = await Promise.all([
-    loader.loadAsync(low && entry.phone ? entry.phone : `${DIR}hero_${entry.id}${low ? '_low' : ''}.glb`), loader.loadAsync(low && entry.phoneArms ? entry.phoneArms : DIR + entry.arms)]);
+  // 手機沒有即時影子，不必下載影子用的替身
+  const load = (file) => (low && file.endsWith('_shade.glb') ? Promise.reject(new Error('no shadow')) : loader.loadAsync(file));
+  const [model, { scene: kit }] = await Promise.all([loadHero(T, load, entry.id, low, DIR), loader.loadAsync(low && entry.phoneArms ? entry.phoneArms : DIR + entry.arms)]);
   const group = new T.Group();
   let face;
   model.traverse((n) => { if (n.isSkinnedMesh) { n.frustumCulled = false; n.castShadow = !low; if (n.morphTargetDictionary) face = n; } });
@@ -52,7 +56,7 @@ async function loadOne(entry, low) {
   group.rotation.y = -Math.PI;
   const holder = new T.Group(); holder.add(group);
   const poser = createPoser(body, spec, gaits[entry.id]);
-  const part = (name) => { const src = kit.getObjectByName(name + entry.letter); if (!src) return null; const m = new T.Mesh(src.geometry, src.material); m.castShadow = !low; return m; };
+  const part = (name) => { const src = kit.getObjectByName(name + entry.letter); if (!src) return null; const m = new T.Mesh(src.geometry, src.material); m.castShadow = !low; if (!low) outlineOnly(m)(); return m; };
   const sword = part('Sword_'), scabbard = part('Scabbard_');
   if (scabbard) poser.sheath.add(scabbard);
   if (sword) poser.grip.add(sword);
