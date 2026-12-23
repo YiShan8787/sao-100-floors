@@ -328,7 +328,7 @@ await test('互動點在可行走地面；配樂對應區域且檔案存在', ()
   for (const [k, p] of Object.entries(SPOTS)) assert.ok(walkable(p.x, p.y), k);
   assert.equal(STEPS.at(-1).id, 'done');
   assert.equal(zoneTrack('nidrat'), 'town'); assert.equal(zoneTrack('maze'), 'forest'); assert.equal(zoneTrack('lake'), 'lake'); assert.equal(zoneTrack('hall'), 'cave');
-  for (const f of Object.values(TRACKS)) { const st = statSync(join(DIR, 'audio', `${f}.ogg`)); assert.ok(st.size > 1000 && st.size < 500 * 1024, f); }
+  for (const f of Object.values(TRACKS)) for (const type of ['ogg', 'mp3']) { const st = statSync(join(DIR, 'audio', `${f}.${type}`)); assert.ok(st.size > 1000 && st.size < 500 * 1024, `${f}.${type}`); }
 });
 await test('支線「兩隻左腳鞋」：第二章後接取，依序查看鞋印、找右鞋、送回整備鋪，獎勵只領一次', () => {
   const q = new Quest(null);

@@ -1,4 +1,4 @@
-// 區域配樂：audio/*.ogg 循環播放，換區交叉淡化；第一次使用者操作後才開始；可靜音（記在 localStorage）。
+// 區域配樂：audio/*.ogg 循環播放（不支援 Ogg 的 iPhone 改播同名 .mp3），換區交叉淡化；第一次使用者操作後才開始；可靜音（記在 localStorage）。
 export const TRACKS = {
   town: 'niedelat-town', forest: 'forest', lake: 'lantern-lake-night', cave: 'stone-cave',
   boss1: 'trihead-phase-1', boss2: 'trihead-phase-2',
@@ -9,6 +9,9 @@ export function zoneTrack(nodeId) {
   if (['lake', 'passage'].includes(nodeId)) return 'lake';
   return 'cave';
 }
+
+// 先問瀏覽器能不能播 Ogg；說可以卻載入失敗時，el() 再換一次 .mp3
+export function musicType(probe) { return probe?.canPlayType?.('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3'; }
 
 const KEY = 'f085.mute';
 const VOL = 0.5, FADE = 1.6;
@@ -27,7 +30,13 @@ export class Music {
   paint() { if (this.btn) { this.btn.setAttribute('aria-pressed', String(this.muted)); this.btn.textContent = this.muted ? '音樂 關' : '音樂 開'; } }
   setMute(m) { this.muted = m; try { localStorage.setItem(KEY, m ? '1' : '0'); } catch {} this.paint(); this.apply(); }
   el(k) {
-    if (!this.els[k]) { const a = new Audio(`./audio/${TRACKS[k]}.ogg`); a.loop = true; a.preload = 'none'; a.volume = 0; this.els[k] = a; }
+    if (!this.els[k]) {
+      const a = new Audio(); this.type ||= musicType(a);
+      const file = (type) => `./audio/${TRACKS[k]}.${type}`;
+      a.src = file(this.type); a.loop = true; a.preload = 'none'; a.volume = 0; this.els[k] = a;
+      // 已開始的曲子換檔後要重新播放；還沒點擊過的由下次互動啟動
+      if (this.type === 'ogg') a.addEventListener('error', () => { this.type = 'mp3'; a.src = file('mp3'); this.apply(); }, { once: true });
+    }
     return this.els[k];
   }
   duck(sec) { this.duckT = sec; }

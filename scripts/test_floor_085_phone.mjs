@@ -52,11 +52,12 @@ test('搖桿半推是走、推到底是跑，邊界不會來回跳；Boss 戰維
 test('奔跑甩得開野外魔物', () => { for (const f of Object.values(FOE_STATS)) assert.ok(PACE.run > f.chase * 1.2 * 2); });
 
 test('聲音：點擊後才啟用，切到背景暫停、回來繼續，靜音時不會自己響起', async () => {
+  let ogg = '';
   const doc = Object.assign(new EventTarget(), { hidden: false }), ctxs = [], els = [];
   const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
   const node = () => ({ gain: param(), frequency: param(), Q: param(), connect: (n) => n, start() {}, stop() {} });
   Object.assign(globalThis, { document: doc, localStorage: { getItem: () => null, setItem() {} },
-    Audio: class { constructor() { this.paused = true; els.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } },
+    Audio: class extends EventTarget { constructor() { super(); this.paused = true; els.push(this); } canPlayType() { return ogg; } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } },
     AudioContext: class {
       constructor() { this.state = 'suspended'; this.sampleRate = 100; this.currentTime = 0; ctxs.push(this); }
       createBuffer(c, n) { return { getChannelData: () => new Float32Array(n) }; }
@@ -69,9 +70,12 @@ test('聲音：點擊後才啟用，切到背景暫停、回來繼續，靜音�
   startSound(music, sfx); music.play('town');
   see(true); see(false); assert.equal(ctxs.length + els.length, 0, '還沒點擊，切換背景不會啟用聲音');
   doc.dispatchEvent(new Event('touchend')); await null;
-  assert.equal(ctxs[0].state, 'running'); assert.equal(els[0].paused, false);
+  assert.equal(ctxs[0].state, 'running'); assert.equal(els[0].paused, false); assert.match(els[0].src, /niedelat-town\.mp3$/, '不支援 Ogg 時用 mp3');
   see(true); music.update(1); assert.equal(sfx.play('click'), false);
   assert.equal(ctxs[0].state, 'suspended'); assert.equal(els[0].paused, true);
   see(false); await null; assert.equal(ctxs[0].state, 'running'); assert.equal(els[0].paused, false);
   music.setMute(true); see(true); see(false); assert.equal(els[0].paused, true); assert.equal(sfx.play('click'), false);
+  ogg = 'maybe'; const other = new Music(null); other.unlock(); other.play('cave'); const a = els.at(-1);
+  assert.match(a.src, /stone-cave\.ogg$/); a.paused = true; a.dispatchEvent(new Event('error'));
+  assert.match(a.src, /stone-cave\.mp3$/, '說能播卻失敗時換 mp3'); assert.equal(a.paused, false);
 });
