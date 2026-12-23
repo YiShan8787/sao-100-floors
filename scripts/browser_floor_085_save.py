@@ -71,6 +71,8 @@ def run(context, url, out, phone):
     assert json.loads(text)["format"] == "floor-085-save"
     if out:
         page.screenshot(path=str(out / f"save-{'phone' if phone else 'desktop'}.png"))
+    page.locator("#journal .save textarea").press_sequentially("onm")  # 打字不會觸發日誌、日夜、地圖的快捷鍵
+    assert page.evaluate("__f085.journal.open && !__f085.hud.open && __f085.state.night"), "typing reached the game keys"
     page.locator('#journal [data-save="reset"]').click()
     assert "再按一次" in page.locator("#journal .save").inner_text()
     page.evaluate("__f085.journal.toggle(false)")

@@ -509,7 +509,7 @@ document.getElementById('nightbtn').onclick = toggleNight;
 
 // 輸入
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
   keys.add(e.code);
   if (photo?.busy) return; // 合照期間：P 與預覽按鈕由合照模組處理
   if (e.code === 'KeyO' && !e.repeat) journal.toggle();
