@@ -354,7 +354,7 @@ const tight = (turn) => { const a = state.yaw - turn * Math.PI / 180 + Math.PI /
 const groundAt = (x, y) => Math.max(heightAt(x, y), WATER_LEVEL - 0.6, deckAt(x, y), plazaTop(x, y));
 const slope = (turn) => { const a = state.yaw - turn * Math.PI / 180, x = Math.sin(a) * 0.7, y = Math.cos(a) * 0.7; const h = groundAt(state.x, state.y), up = groundAt(state.x + x, state.y + y) - h, down = h - groundAt(state.x - x, state.y - y); return up * down > 0 ? Math.max(-0.6, Math.min(0.6, (up + down) / 1.4)) : 0; };
 let hallDim = 0;
-const fight = new Fight({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove,
+const fight = new Fight({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, heading: moveAngle,
   onRespawn: () => { potions?.stop(); const n = NODES.find((m) => m.id === (state.lastNode === 'hall' ? 'sluice' : state.lastNode)) || NODES[0]; travel(n); hud.flash(`在 ${n.short} 重新站起`); },
   onBossDefeated: () => { hud.discovered.add('hall'); } });
 if (quest.flag('flag_f085_trihead_defeated')) fight.setDefeated();
@@ -588,6 +588,7 @@ const shud = params.get('hud') === 'shared' ? await createSharedHud({
 // 切換主角：slot 0 = 下一位。位置、朝向、血量都留在 player／fight，不重設。
 function switchHero(slot) {
   if (!hero || fight.pc.dead) return;
+  fight.early.drop();
   const p = slot ? hero.select(slot) : hero.cycle();
   p.then(() => {}).catch((e) => hud.flash('角色載入失敗：' + e.message));
 }
@@ -599,7 +600,7 @@ function heroLabels() {
   const help = document.getElementById('help'); if (help) help.textContent = help.textContent.replace(/K\/L 劍技（[^）]*）|K\/L 劍技/, `K/L 劍技（${arc}／${leap}）`);
   shud?.setHero(hero.party(), { arc, leap });
 }
-if (hero) { heroLabels(); hero.onChange((id) => { store.setItem(KEYS.hero, id); heroLabels(); hud.flash(`切換主角：${hero.name}`); }); }
+if (hero) { heroLabels(); hero.onChange((id) => { fight.early.drop(); store.setItem(KEYS.hero, id); heroLabels(); hud.flash(`切換主角：${hero.name}`); }); }
 let runToggle = false;
 const pace = createPace();
 const face = attachFrame({
@@ -794,7 +795,9 @@ function frame() {
     state.yaw += dyaw * Math.min(1, dt * 12);
     }
   }
-  burst?.update(dt, story.open || hud.open || journal.open || shopUI.open || !!life.open);
+  const reading = story.open || hud.open || journal.open || shopUI.open || !!life.open;
+  if (reading || photo?.busy) fight.early.drop(); // 開著對話、選單或合照時，先前早按的動作作廢
+  burst?.update(dt, reading);
   if (!burst?.cutting) fight.update(dt, t); // 大招特寫期間戰鬥暫停
   if (fight.exp !== savedExp) saveExp(store, savedExp = fight.exp);
   story.update(dt, t); sylvern.update(dt);

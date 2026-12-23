@@ -2,11 +2,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHeroBurst, pickTurn, TURNS, LENGTH, PEACE } from '../docs/demos/floor-085/burst.js';
-import { PlayerCombat, SKILLS } from '../docs/demos/floor-085/combat.js';
+import { EarlyTap, PlayerCombat, SKILLS } from '../docs/demos/floor-085/combat.js';
 
 function setup({ calm = false } = {}) {
   const log = [], pc = new PlayerCombat(), drawn = [];
-  const fight = { pc, swing: null, tri: { engaged: false, dead: false }, softLock: () => null, attack: () => log.push('attack'), dodge: () => log.push('dodge'), guard: (on) => log.push('guard ' + on),
+  const fight = { pc, early: new EarlyTap(pc), swing: null, tri: { engaged: false, dead: false }, softLock: () => null, attack: () => log.push('attack'), dodge: () => log.push('dodge'), guard: (on) => log.push('guard ' + on),
     skill(id) { const s = pc.skill(id); if (!s) return false; log.push('cast ' + id); this.swing = { kind: id }; return true; }, resolveSwing() { pc.sp += 3; } };
   const foes = { list: [] }, hero = { id: 'kirito', skillName: () => '音速衝擊', skillMove: () => 'sonic_leap' };
   const burst = createHeroBurst({ fight, hero, foes, boss: { g: { visible: false } }, state: { x: 0, y: 0, yaw: 0 }, collider: { blocked: () => false }, heightAt: () => 0, overlay: { render: (v) => drawn.push(v) }, calm });
@@ -23,6 +23,12 @@ test('特寫結束才出招，SP 與冷卻只算一次；特寫中不接受其�
   run(LENGTH + 1); assert.equal(burst.cutting, false); assert.deepEqual(log, ['guard false', 'cast leap']); assert.equal(pc.sp, sp - SKILLS.leap.sp);
   fight.resolveSwing(); assert.ok(burst.view().flash > 0 && burst.view().peak < 0.5, '命中閃光短而淡');
   fight.swing = null; run(12); assert.equal(burst.view(), null); fight.attack(); assert.equal(log.at(-1), 'attack');
+});
+test('特寫開始時，先前早按的攻擊與翻滾作廢', () => {
+  const { pc, fight, burst, run } = setup(); let late = 0;
+  pc.cd.dodge = 0.2; fight.early.press('dodge', () => late++); assert.equal(fight.early.act, 'dodge');
+  fight.skill('leap'); assert.equal(burst.cutting, true); assert.equal(fight.early.act, null);
+  run(LENGTH + 1); pc.tick(2); fight.early.tick(); assert.equal(late, 0);
 });
 test('每場戰鬥每位主角只播一次特寫；同一場再放直接出招，戰鬥照常', () => {
   const { log, pc, fight, foes, hero, burst, run } = setup(), foe = { st: 'chase', g: { visible: true }, x: 9, y: 9 };

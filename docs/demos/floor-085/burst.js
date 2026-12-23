@@ -46,7 +46,7 @@ export function createHeroBurst({ fight, hero, foes, boss, state, collider, heig
     if (id !== KIND || !pc.canAct() || pc.cd[KIND] > 0 || pc.sp < SKILLS[KIND].sp) return own.skill(id);
     if ((peace < PEACE || fighting() ? seen : ever).has(hero.id)) return own.skill(id);
     const a = fight.softLock(); if (a !== null) state.yaw = a;
-    turn = pickTurn(free); owed = 0;
+    turn = pickTurn(free); owed = 0; fight.early.drop();
     cinema.start({ name: hero.skillName(KIND), move: hero.skillMove(KIND) }, COLOR[hero.id]);
     ever.add(hero.id); seen.add(hero.id); peace = 0;
     return true;

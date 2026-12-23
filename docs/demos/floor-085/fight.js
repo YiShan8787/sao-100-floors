@@ -26,8 +26,8 @@ function disc(color) {
 }
 
 export class Fight {
-  constructor({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, onRespawn, onBossDefeated }) {
-    Object.assign(this, { scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, onRespawn, onBossDefeated });
+  constructor({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, heading, onRespawn, onBossDefeated }) {
+    Object.assign(this, { scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, heading, onRespawn, onBossDefeated });
     this.pc = new PlayerCombat(); this.early = new EarlyTap(this.pc);
     this.tri = new Trihead();
     this.swing = null; this.dash = null; this.roll = null; this.deadT = 0;
@@ -96,7 +96,7 @@ export class Fight {
   }
   // 還不能出招：快好了就先記住，否則說明原因
   tooSoon(act, arg) {
-    const why = this.early.press(act, () => this[act](arg));
+    const why = this.early.press(act, () => this[act](act === 'dodge' ? this.heading() : arg)); // 補出的翻滾往當時推的方向
     if (why) this.hud.flash(why);
     return false;
   }
@@ -117,7 +117,7 @@ export class Fight {
     return true;
   }
   dodge(moveAngle) {
-    const d = this.pc.dodge(); if (!d) return this.tooSoon('dodge', moveAngle);
+    const d = this.pc.dodge(); if (!d) return this.tooSoon('dodge');
     this.early.drop();
     this.swing = null;
     // 往推的方向滾；沒推方向時離開敵人（沒有敵人則往背後）。起身時面向敵人；沒有敵人時，後滾翻維持原來的面向，其餘面向滾的方向。
@@ -476,7 +476,7 @@ export class Fight {
     if (pc.dead) {
       if (this.deadT === 0) { this.el.dead.classList.add('on'); this.swing = null; this.dash = null; pc.guard(false); if (this.tri.engaged && !this.tri.dead) this.disengage(); }
       this.deadT += dt;
-      if (this.deadT > 2.6) { this.deadT = 0; pc.reset(); this.el.dead.classList.remove('on'); this.onRespawn?.(); for (const f of this.foes.list) if (f.st !== 'dead' && f.st !== 'idle') { f.st = 'return'; this.ringFor(f, false); } }
+      if (this.deadT > 2.6) { this.deadT = 0; pc.reset(); this.early.drop(); this.el.dead.classList.remove('on'); this.onRespawn?.(); for (const f of this.foes.list) if (f.st !== 'dead' && f.st !== 'idle') { f.st = 'return'; this.ringFor(f, false); } }
     }
     if (this.tri.engaged && !this.tri.dead) this.music?.play(this.tri.tier() >= 1 ? 'boss2' : 'boss1');
     this.paint(dt);
