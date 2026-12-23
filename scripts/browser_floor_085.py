@@ -75,7 +75,7 @@ def wait_game(page, seconds, until="false"):
 def phase3(page, out):
     """第三階段：對話與跳過、擊倒魔物、破壞右頭封印捲浪、Boss 擊破結算、石脊阻擋。"""
     ev = page.evaluate
-    ev("localStorage.removeItem('f085.quest')")
+    ev("__f085.store.reset()")
     page.goto(page.url.split("?")[0] + "?nologin&all=1&debug&quality=laptop&dynres=0" + ("&minigames=1" if MG_DIR else ""))
     wait_ready(page)
     # 對話：禾青 → 下一句 → 跳過；木桶取圖寫旗標
@@ -96,7 +96,7 @@ def phase3(page, out):
     page.keyboard.press("KeyE")
     page.locator("#dskip").click()
     assert ev("__f085.quest.flag('flag_f085_route_taken')"), "route flag not set"
-    assert "route_taken" in ev("localStorage.getItem('f085.quest')")
+    assert "route_taken" in ev("(__f085.store.flush(), localStorage.getItem('floor-085:save'))")
     # 湖畔改圖：選錯可重選
     ev("__f085.quest.reachNode('lake'); for (const k of ['flowers','stone']) __f085.quest.interact(k)")
     ev("__f085.place(125, 875, 0)")
@@ -374,7 +374,7 @@ def main():
             if page.locator('#dchoices button[data-choice="0"]').count(): break
             page.locator("#dnext").click() if page.locator("#dnext").is_visible() else None; page.wait_for_timeout(100)
         page.locator('#dchoices button[data-choice="0"]').click(); page.wait_for_timeout(150)
-        after = page.evaluate("[__f085.wallet.col(), __f085.fight.pc.hp, __f085.state.lastNode, !!localStorage.getItem('f085.quest')]")
+        after = page.evaluate("[__f085.wallet.col(), __f085.fight.pc.hp, __f085.state.lastNode, __f085.store.flush()]")
         assert after[0] < inn and after[1] >= 1500 and after[2] == "nidrat" and after[3], f"inn rest failed {inn} -> {after}"
         for _ in range(6):
             if page.locator("#dialog.on").count() == 0: break

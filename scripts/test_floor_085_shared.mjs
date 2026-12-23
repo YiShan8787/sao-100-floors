@@ -24,6 +24,7 @@ const SHARED = {
   'shared/status-hud/status-hud.js': ['createStatusHud'],
   'shared/status-hud/frame.js': ['createHudFrame'],
   'shared/status-hud/menu-frame.js': ['createMenuFrame'],
+  'shared/aincrad-save/floor-save.js': ['createFloorSave', 'bufferSave'],
   'shared/water/water-material.js': [],
   'shared/life-skills/life-skills.js': ['createInventory'],
   'shared/quest-log/quest-log.js': ['createQuestLog'],
