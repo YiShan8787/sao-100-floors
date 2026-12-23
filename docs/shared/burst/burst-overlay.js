@@ -92,7 +92,10 @@ export function createBurstOverlay({ doc = globalThis.document, container, ...op
         box.style.opacity = String(enter * (1 - out));
         slash.style.transform = `translateY(${over}%) skewY(-4deg) scaleX(${enter})`;
         flash.style.opacity = view.calm ? '0' : String(Math.max(0, 1 - s / .12) * .7 + out * .9);
-      } else flash.style.opacity = String(view.flash * (view.peak ?? (view.last ? 1 : .45)));
+      } else {
+        box.style.opacity = '0'; // the last step of the cut-in left the name faintly visible
+        flash.style.opacity = String(view.flash * (view.peak ?? (view.last ? 1 : .45)));
+      }
     },
     destroy() { clear(false); clearTimeout(back); page?.remove(`${cfg.id}-back`); root.remove(); style.remove(); },
   };

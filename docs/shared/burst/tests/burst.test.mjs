@@ -107,3 +107,16 @@ test('hide fades the HUD out during the cut-in only; foot puts the name at the b
   o.destroy();
   assert.equal(on.size, 0);
 });
+
+test('nothing of the name is left once the blows begin', () => {
+  const o = createBurstOverlay({ doc: fakeDoc() }), c = createCinema({ length: 20 }), box = o.root.children.find(e => e.className === 'name');
+  c.start(skill, 'red');
+  for (let i = 0; i < 19; i++) { c.step(); o.render(c.view()); }
+  assert.ok(Number(box.style.opacity) > 0);
+  c.step(); o.render(c.view());
+  assert.equal(o.root.className, 'burst');
+  assert.equal(box.style.opacity, '0');
+  c.start(skill, 'red'); c.step(); o.render(c.view());
+  assert.ok(Number(box.style.opacity) > 0);
+  o.destroy();
+});
