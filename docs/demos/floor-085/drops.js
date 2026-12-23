@@ -4,6 +4,8 @@ import { createInventory } from '../../shared/life-skills/life-skills.js';
 import { SHOP_DATA } from './shop-data.js';
 import { LIFE_DATA } from './life-data.js';
 
+/** 擊敗三頭漩渦得到的 Col，每次通關只付一次（world.js 的 onBossDrop） */
+export const BOSS_COL = 8500;
 export const RARITY = {
   common: { name: '普通', color: '#d8d4c8' },
   uncommon: { name: '精良', color: '#6fd06a' },

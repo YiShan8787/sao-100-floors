@@ -23,7 +23,7 @@ import { Quest, SLUICE, INN_PRICE, SPOTS as QSPOTS, minimapPois } from './quest.
 import { Sfx, stepSurface } from './sfx.js';
 import { startSound } from './phone.js';
 import { Journal } from './journal.js';
-import { createBag, rollDrops, ITEMS, itemInfo } from './drops.js';
+import { createBag, rollDrops, BOSS_COL, ITEMS, itemInfo } from './drops.js';
 import { LIFE_DATA } from './life-data.js';
 import { Loot } from './loot.js';
 import { BossLines } from './boss-lines.js';
@@ -384,7 +384,7 @@ for (const id of hud.discovered) quest.unlock('zones', id);
 if (quest.flag('flag_f085_trihead_defeated')) quest.unlock('monsters', 'boss');
 const loot = new Loot(scene, { bag, sfx, hud, heightAt });
 fight.onDrop = (kind, x, y) => loot.drop(rollDrops(kind), x, y);
-fight.onBossDrop = () => { const l = rollDrops('boss'); for (const d of l) bag.add(d.item, d.n); if (l.length) sfx.play('pickup'); return l.map((d) => ({ ...d, name: ITEMS[d.item].name })); };
+fight.onBossDrop = () => { wallet.add(BOSS_COL); const l = rollDrops('boss'); for (const d of l) bag.add(d.item, d.n); if (l.length) sfx.play('pickup'); return l.map((d) => ({ ...d, name: ITEMS[d.item].name })); };
 const journal = new Journal(quest, sfx, bag, new SavePanel(store, { busy: () => fight.bossBusy }));
 const wallet = createWallet(store);
 const tutorialLock = createTutorialLock(store, bag);

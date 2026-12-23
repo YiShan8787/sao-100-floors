@@ -53,7 +53,13 @@ def run(context, url, out, phone):
     assert data(page)["f085.col"] == "1700" and json.loads(data(page)["f085.growth"])["exp"] == want[0], "saved during the boss fight"
     load(page, url)
     assert page.evaluate("[__f085.fight.exp, __f085.wallet.col()]") == want[:2]
-    # 打贏：旗標與經驗值一起寫入
+    # 戰敗後重試：沒有獎勵
+    page.evaluate("(() => { const f = __f085; f.travel('hall'); f.fight.pc.hp = 1e9; })()")
+    page.wait_for_function("__f085.fight.bossBusy", timeout=30000)
+    page.evaluate("__f085.fight.pc.hurt(2e9)")
+    page.wait_for_function("!__f085.fight.pc.dead && !__f085.fight.bossBusy", timeout=60000)
+    assert page.evaluate("__f085.wallet.col()") == 1700, "paid without a win"
+    # 打贏：旗標、經驗值與 8,500 Col 一起寫入，只付一次
     page.evaluate("(() => { const f = __f085; f.travel('hall'); f.fight.pc.hp = 1e9; })()")
     page.wait_for_function("__f085.fight.bossBusy", timeout=30000)
     page.evaluate("(() => { const f = __f085.fight; f.tri.dead = true; f.bossDeath(); })()")
@@ -61,6 +67,11 @@ def run(context, url, out, phone):
     page.wait_for_timeout(900)
     saved = data(page)
     assert "trihead_defeated" in saved["f085.quest"] and json.loads(saved["f085.growth"])["exp"] > want[0], "win not saved"
+    assert saved["f085.col"] == "10200" and "8,500" in page.locator("#result-body").inner_text(), saved["f085.col"]
+    load(page, url)
+    assert page.evaluate("[__f085.wallet.col(), __f085.boss.dead]") == [10200, True], "reward lost or boss back after a reload"
+    page.evaluate("__f085.fight.showResult()")
+    assert page.evaluate("__f085.wallet.col()") == 10200 and "8,500" not in page.locator("#result-body").inner_text(), "paid twice"
     page.evaluate("document.getElementById('result').classList.remove('on'); __f085.travel('nidrat')")
     # 存檔分頁
     page.evaluate("(() => { const j = __f085.journal; j.tab = 'save'; j.toggle(true); })()")
@@ -94,7 +105,7 @@ def run(context, url, out, phone):
     page.evaluate(f"localStorage.setItem('{KEY}', '{{broken')")
     load(page, url)
     page.evaluate("(__f085.wallet.add(1), __f085.store.flush())")
-    assert page.evaluate(f"localStorage.getItem('{KEY}')") == "{broken" and "已保留" in page.evaluate("__f085.store.problem()")
+    assert page.evaluate(f"localStorage.getItem('{KEY}')") == "{broken" and "沒有動到舊存檔" in page.evaluate("__f085.store.problem()")
     page.evaluate("(() => { const j = __f085.journal; j.tab = 'save'; j.toggle(true); })()")
     page.locator('#journal [data-save="reset"]').click()
     with page.expect_navigation():

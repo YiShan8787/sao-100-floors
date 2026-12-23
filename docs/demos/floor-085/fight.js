@@ -1,6 +1,7 @@
 // 第 85 層戰鬥：玩家連擊／劍技／閃避／格擋、野外魔物追擊與預兆攻擊、三頭漩渦 Boss 戰與結算。
 // 規則與數值在 combat.js（純邏輯），這裡負責畫面、動作與輸入。
 import * as T from '../floor-041/three.module.min.js';
+import { BOSS_COL } from './drops.js';
 import { PlayerCombat, PLAYER, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD, angDiff , FOE_BODY, foeExp, bossExp } from './combat.js';
 import { NODES, heightAt, walkable , WATER_LEVEL } from './data.js';
 
@@ -381,7 +382,7 @@ export class Fight {
     this.exp += bossExp(); const exp = this.exp - this.expFrom; // 結算只列這次遊玩獲得的，不含存檔裡原有的
     const got = first ? (this.onBossDrop?.() || []) : [];
     this.lines?.fire('exit_open'); this.lines?.fire('map_closeup');
-    $('result-body').innerHTML = `<p>獲得經驗值　<b>${exp.toLocaleString()}</b></p><p>獲得 Col　<b>8,500</b></p>
+    $('result-body').innerHTML = `<p>獲得經驗值　<b>${exp.toLocaleString()}</b></p><p>獲得 Col　<b>${first ? BOSS_COL.toLocaleString() : '（已領取）'}</b></p>
       <p>掉落：${got.length ? got.map((d) => `${d.name} ×${d.n}`).join('、') : '（已領取）'}</p><p>Last Attack Bonus：待定</p>
       <p class="sub">彈開 ${this.parries} 次・擊倒野外魔物 ${this.kills} 隻。上行出口已開放（圓廳北側）。</p>`;
     this.el.result.classList.add('on');
