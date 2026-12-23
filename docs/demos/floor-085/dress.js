@@ -540,6 +540,7 @@ vGW = transformed.xz;`);
     for (const m of this.cache.values()) if (m) m.visible = vis.has(m);
     if (this.cache.size > 160) for (const [k, m] of this.cache) if (!m || !vis.has(m)) { if (m) { this.scene.remove(m); m.geometry.dispose(); } this.cache.delete(k); }
   }
+  hide() { for (const m of this.cache.values()) if (m) m.visible = false; }
   warm(x, y) { this.update(new T.Vector3(x, 0, -y), 0); for (let k = 0; k < 8; k++) this.update(new T.Vector3(x, 0, -y), 0); }
 }
 

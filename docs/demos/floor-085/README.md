@@ -31,6 +31,7 @@ python -m http.server 3000 --bind localhost --directory docs
 | 關閉面板 | Esc | 面板的關閉鈕 |
 | 日夜 | N | — |
 
+- 卡頓時自動降低解析度，仍不夠再減少陰影與細節（共用 dynres，本層數字在 `look.js`）。網址參數：`?dynres=0` 不降解析度，`?quality=laptop|phone|low` 固定畫質，`?fps=1` 顯示幀率。
 - 「音樂」按鈕同時開關配樂與音效（記住設定），第一次點擊或按鍵後才開始播放。iPhone 靜音鍵打開時仍有聲音，切到背景會暫停。
 - 走近節點約 40 公尺即記為已發現，可從全層地圖傳送。
 - 鏡頭碰到建築、魔物或 Boss 會拉近，不會穿進去。

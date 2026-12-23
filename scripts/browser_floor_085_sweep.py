@@ -62,7 +62,7 @@ def sweep(b, url, view, shots, areas):
     w, h, unit, limit = VIEWS[view]
     phone = view != "desktop"
     page = b.new_context(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone).new_page()
-    page.goto(url)
+    page.goto(url + ("&quality=phone" if phone else "&quality=laptop"))
     wait_ready(page)
     low = page.evaluate("globalThis.__f085LowSpec")
     assert low == phone, f"wrong quality level for {view}"
@@ -91,7 +91,7 @@ def message(b, url, sizes):
         for hud in ("", "&hud=shared"):
             ctx = b.new_context(viewport={"width": w, "height": h}, is_mobile=True, has_touch=True)
             page = ctx.new_page()
-            page.goto(url + hud)
+            page.goto(url + hud + "&quality=phone")
             wait_ready(page)
             for area in ("lake", "hall"):  # 石廳會出現 Boss 血條與開場字幕
                 page.evaluate(f"__f085.travel('{area}')")
@@ -114,7 +114,7 @@ def boss(b, url, sizes, shots):
         for hud in ("", "&hud=shared"):
             ctx = b.new_context(viewport={"width": w, "height": h}, is_mobile=phone, has_touch=phone)
             page = ctx.new_page()
-            page.goto(url + hud)
+            page.goto(url + hud + ("&quality=phone" if phone else "&quality=laptop"))
             wait_ready(page)
             page.evaluate("import('./potions.js').then(({ POTIONS }) => { for (const p of Object.values(POTIONS)) __f085.bag.add(p.id, 3); __f085.travel('hall'); })")
             page.wait_for_selector("#bossbar.on", timeout=60000)
@@ -155,7 +155,7 @@ def main():
     srv = Server(("127.0.0.1", 0), partial(Handler, directory=str(ROOT / "docs")))
     Thread(target=srv.serve_forever, daemon=True).start()
     pick = "" if args.hero == "kirito" else f"hero={args.hero}&"
-    url = f"http://127.0.0.1:{srv.server_port}/demos/floor-085/index.html?{pick}nologin&all=1"
+    url = f"http://127.0.0.1:{srv.server_port}/demos/floor-085/index.html?{pick}nologin&all=1&dynres=0"  # 固定畫質與解析度，機器忙時也量滿載
     with sync_playwright() as p:
         b = p.chromium.launch(channel="msedge", args=["--use-angle=d3d11", "--enable-gpu"])
         if args.view == "message":

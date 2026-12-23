@@ -7,6 +7,7 @@ import * as kirito from '../docs/demos/floor-024/kirito.js';
 import * as asuna from '../docs/demos/floor-024/asuna.js';
 import * as yuuki from '../docs/demos/floor-024/yuuki.js';
 import { PACE, createPace, gaitMode, topOf, longRun, stepLength } from '../docs/demos/floor-085/pace.js';
+import { lookOf } from '../docs/demos/floor-085/look.js';
 import { FOE_STATS } from '../docs/demos/floor-085/combat.js';
 
 yuuki.enlist(heroes, gaits); kirito.refit(gaits); asuna.refit(gaits);
@@ -78,4 +79,13 @@ test('聲音：點擊後才啟用，切到背景暫停、回來繼續，靜音�
   ogg = 'maybe'; const other = new Music(null); other.unlock(); other.play('cave'); const a = els.at(-1);
   assert.match(a.src, /stone-cave\.ogg$/); a.paused = true; a.dispatchEvent(new Event('error'));
   assert.match(a.src, /stone-cave\.mp3$/, '說能播卻失敗時換 mp3'); assert.equal(a.paused, false);
+});
+test('畫質降級：每一步都不比前一步重，手機不會被套上桌機的泛光與陰影', () => {
+  const cost = (l) => l.ratio * 1e6 + l.shadow * 10 + l.props + l.tunnel + (l.grass ? 5 : 0) + (l.post ? 1e4 : 0);
+  for (const [low, levels, dpr] of [[false, ['laptop', 'phone', 'low'], 2], [true, ['phone', 'low'], 3]]) {
+    let last = Infinity;
+    for (const level of levels) for (const trim of [0, 1, 2]) { const c = cost(lookOf(level, trim, { low, dpr, post: !low })); assert.ok(c <= last, `${level} ${trim}`); last = c; }
+  }
+  assert.deepEqual(lookOf('laptop', 0, { low: false, dpr: 3, post: true }), { ratio: 2, post: true, shadow: 2048, props: 160, tunnel: 110, grass: true });
+  assert.deepEqual(lookOf('phone', 0, { low: true, dpr: 3, post: false }), { ratio: 1.5, post: false, shadow: 0, props: 90, tunnel: 70, grass: true });
 });

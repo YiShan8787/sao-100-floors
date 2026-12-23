@@ -37,6 +37,10 @@ import { createHero } from './hero.js';
 import { createSharedHud } from './hud-shared.js';
 import { attachFrame } from './hud-frame.js';
 import { createPace } from './pace.js';
+import { lookOf } from './look.js';
+import { createDynres, enabled as dynresOn } from '../../shared/dynres/dynres.js';
+import { initialQuality, sampleQuality } from '../../shared/dynres/quality.js';
+import { createFpsMeter } from '../../shared/fps-meter/fps-meter.js';
 import { createFloorPhoto } from './group-photo-floor.js';
 import { createFeel, hitStop, browserVibrate } from '../../shared/feel/feel.js';
 import { buildP2Props } from './p2-props.js';
@@ -46,11 +50,13 @@ const params = new URLSearchParams(location.search);
 const touch = matchMedia('(pointer: coarse)').matches;
 // ?debug 才顯示 fps、輸入延遲等除錯資訊
 if (new URLSearchParams(location.search).has('debug')) document.documentElement.dataset.debug = '';
-const lowSpec = touch || params.has('low');
+// 畫質等級：手機與 ?low 是 phone。?quality=laptop|phone|low 指定後不自動降級
+const asked = params.get('quality');
+let level = initialQuality(touch || params.has('low'), asked), slow = 0, trim = 0, settledAt = performance.now();
+const fixedLevel = level === asked, lowSpec = level !== 'laptop';
 globalThis.__f085LowSpec = lowSpec;
 
 const renderer = new T.WebGLRenderer({ antialias: !lowSpec, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, lowSpec ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = T.SRGBColorSpace;
 renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -84,7 +90,31 @@ scene.add(skyset.sky, skyset.ridges);
 // 泛光與暖色調色：桌機預設開，手機預設關（?post=0/1 覆寫）
 const post = new Post(renderer);
 post.enabled = params.has('post') ? params.get('post') !== '0' : !lowSpec;
-post.setSize(innerWidth, innerHeight);
+// 連續卡頓時先降解析度（?dynres=0 關閉），再依共用規則減少陰影與細節；?fps=1 顯示幀率
+const dynres = createDynres({ on: dynresOn(params.get('dynres')), apply: sharpness });
+const fpsMeter = createFpsMeter({ getScale: () => (dynres.on ? dynres.scale : null) });
+const firstPost = post.enabled;
+let look = lookOf(level, trim, { low: lowSpec, dpr: devicePixelRatio, post: firstPost });
+function sharpness() { renderer.setPixelRatio(look.ratio * dynres.scale); post.setSize(innerWidth, innerHeight); }
+function applyLook() {
+  look = lookOf(level, trim, { low: lowSpec, dpr: devicePixelRatio, post: firstPost });
+  post.enabled = look.post;
+  if (sun.castShadow && sun.shadow.mapSize.x !== look.shadow) {
+    if (look.shadow) sun.shadow.mapSize.set(look.shadow, look.shadow); else sun.castShadow = false;
+    sun.shadow.map?.dispose(); sun.shadow.map = null;
+  }
+  sharpness();
+}
+applyLook();
+function watchSpeed(ms) {
+  const now = performance.now();
+  if (photo?.busy) { settledAt = now; dynres.reset(now); return; } // 合照自己設定解析度
+  dynres.sample(now, ms);
+  const next = sampleQuality(level, slow, ms, now - settledAt > 3000 && !fixedLevel, trim);
+  slow = next.slow;
+  if (next.level !== level || next.trim !== trim) { level = next.level; trim = next.trim; applyLook(); }
+}
+document.addEventListener('visibilitychange', () => { settledAt = performance.now(); dynres.reset(settledAt); });
 const moon = new T.Mesh(new T.CircleGeometry(16, 20), new T.MeshBasicMaterial({ color: '#fdf6dc', fog: false }));
 scene.add(moon);
 
@@ -702,7 +732,8 @@ function moveAngle() { const [fx, fy] = inputVec(); return Math.hypot(fx, fy) > 
 let fpsAcc = 0, fpsN = 0, gameTime = 0; // gameTime：遊戲內累計秒數（每幀最多 0.05 秒，慢機器走得比時鐘慢）
 const fpsEl = document.getElementById('fps');
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const passed = clock.getDelta(), dt = Math.min(passed, 0.05), t = clock.elapsedTime;
+  fpsMeter?.tick(performance.now()); watchSpeed(passed * 1000);
   gameTime += dt;
   fitView();
   // 移動（相對鏡頭方向）
@@ -806,7 +837,7 @@ function frame() {
     if (best) { const dx = best.g.position.x - camera.position.x, dz = best.g.position.z - camera.position.z, L = Math.hypot(dx, dz) || 1; backFog.position.set(best.g.position.x + dx / L * 7, best.g.position.y + 3.2, best.g.position.z + dz / L * 7); }
   }
   for (const sp of mist.group.children) { const d = sp.position.distanceTo(camera.position); sp.visible = d < Math.min(scene.fog.far * 0.9, 180) && (state.night ? d > 12 : d > 30); } // 目標卡 shroud P0：近處霧片避開樹人與玩家
-  grass.update(camera.position, t);
+  if (look.grass) grass.update(camera.position, t); else grass.hide();
   water.userData.water.update(dt);
   for (const p of pieces) { const on = Math.hypot(state.x - p.at[0], state.y - p.at[1]) < p.r; for (const m of p.list) m.visible = on; }
   for (const m of fallMats) m.map.offset.y = (t * 0.6) % 1;
@@ -817,9 +848,9 @@ function frame() {
   }
   rays.visible = !state.night;
   lamps.update(player.position);
-  for (const m of tunnel.meshes) m.visible = m.boundingSphere.center.distanceTo(camera.position) < (lowSpec ? 70 : 110);
+  for (const m of tunnel.meshes) m.visible = m.boundingSphere.center.distanceTo(camera.position) < look.tunnel;
   water.visible = Math.hypot(camera.position.x - 160, -camera.position.z - 780) < scene.fog.far + 260;
-  for (const m of props.meshes) { m.boundingSphere || m.computeBoundingSphere(); m.visible = m.boundingSphere.center.distanceTo(camera.position) - m.boundingSphere.radius < (lowSpec ? 90 : 160); }
+  for (const m of props.meshes) { m.boundingSphere || m.computeBoundingSphere(); m.visible = m.boundingSphere.center.distanceTo(camera.position) - m.boundingSphere.radius < look.props; }
   // 動態：光幕、漩渦、白沫、燈花呼吸
   if (blds.portal) blds.portal.material.opacity = 0.42 + Math.sin(t * 2) * 0.1; // P0：壓低門心白光，保留旋紋
   boss.update(dt, state.x, state.y, camera.position);
@@ -881,6 +912,7 @@ function frame() {
   if (fpsAcc > 1) { fpsEl.textContent = `${Math.round(fpsN / fpsAcc)} fps · ${stats().calls} calls · ${(stats().triangles / 1000).toFixed(1)}k tris`; fpsAcc = fpsN = 0; }
   requestAnimationFrame(frame);
 }
+settledAt = performance.now(); dynres.reset(settledAt); // 載入時間不算卡頓
 requestAnimationFrame(frame);
 loadEl.remove();
 
@@ -891,6 +923,7 @@ window.__f085 = {
   hero, switchHero, photo, photoEstimate: () => photoEstimate, sylvern, collider, foes, boss, blds, fight, story, quest, music, sfx, journal, bag, loot, bossLines, shop, shopUI, wallet, life, LIFE_DATA, tools, potions, usePotion,
   blocked: (x, y) => collider.blocked(x, y, 0.4),
   get gameTime() { return gameTime; },
+  get quality() { return { level, trim, scale: dynres.scale, ratio: renderer.getPixelRatio(), fixed: fixedLevel, ...look }; },
   post, perf: () => ({ ...stats(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, trees: forest.total, flowers: flowers.count, foes: foes.list.length, buildings: blds.placed.length, colliders: collider.count, buildMs: Math.round(buildMs) }),
   ready: true,
 };

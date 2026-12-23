@@ -76,7 +76,7 @@ def phase3(page, out):
     """第三階段：對話與跳過、擊倒魔物、破壞右頭封印捲浪、Boss 擊破結算、石脊阻擋。"""
     ev = page.evaluate
     ev("localStorage.removeItem('f085.quest')")
-    page.goto(page.url.split("?")[0] + "?nologin&all=1&debug" + ("&minigames=1" if MG_DIR else ""))
+    page.goto(page.url.split("?")[0] + "?nologin&all=1&debug&quality=laptop&dynres=0" + ("&minigames=1" if MG_DIR else ""))
     wait_ready(page)
     # 對話：禾青 → 下一句 → 跳過；木桶取圖寫旗標
     ev("__f085.place(5, 16.5, 0)")
@@ -207,7 +207,7 @@ def main():
         page.keyboard.down("KeyW"); wait_game(page, 0.8); page.keyboard.up("KeyW")
         moved = page.evaluate("Math.hypot(__f085.state.x, __f085.state.y - 14)")
         assert moved > 2, f"W did not move player ({moved})"
-        page.goto(base + "?" + pick + "nologin&all=1&debug" + ("&minigames=1" if MG_DIR else ""))
+        page.goto(base + "?" + pick + "nologin&all=1&debug&quality=laptop&dynres=0" + ("&minigames=1" if MG_DIR else ""))
         wait_ready(page)
         # 每幀看一次，記下開場字幕真的顯示在畫面上時的內容，與它離進入戰鬥多久（遊戲時間）
         page.evaluate("""(() => { const el = document.getElementById('subtitle'), w = window.__opening = { engaged: null, text: '', after: null }; (function look() {
@@ -398,7 +398,7 @@ def main():
         m.on("pageerror", lambda e: errors.append("mobile " + str(e)))
         m.on("console", lambda x: x.type == "error" and errors.append("mobile " + x.text))
         # 手機預設是和第 24 層同一套共用外框（圓形鈕列、角色名框、搖桿、圓形技能鍵）；?hud=shared 才是 aincrad-hud
-        m.goto(base + "?" + pick + "nologin")
+        m.goto(base + "?" + pick + "nologin&quality=phone&dynres=0")
         wait_ready(m)
         assert m.evaluate("document.documentElement.dataset.hud") is None, "aincrad-hud should be off by default"
         assert m.evaluate("document.documentElement.dataset.hudFrame") == "85F", "shared frame not built"
@@ -427,12 +427,12 @@ def main():
         assert mv > 2, f"joystick did not move ({mv})"
         perf["mobile-plaza"] = m.evaluate("__f085.perf()")
         # ?hud=shared：aincrad-hud 的隊伍頭像三位，外框的搖桿與技能鍵讓出來
-        m.goto(base + "?" + pick + "nologin&hud=shared")
+        m.goto(base + "?" + pick + "nologin&quality=phone&dynres=0&hud=shared")
         wait_ready(m)
         assert m.evaluate("document.documentElement.dataset.hud") == "shared", "shared touch HUD not loaded"
         assert m.locator(".th-pm").count() == 3, "party buttons missing"
         assert not m.locator("#stick").is_visible(), "frame stick shown under aincrad-hud"
-        m.goto(base + "?" + pick + "nologin")
+        m.goto(base + "?" + pick + "nologin&quality=phone&dynres=0")
         wait_ready(m)
         if out:
             m.screenshot(path=str(out / "18-mobile-plaza.png"))
