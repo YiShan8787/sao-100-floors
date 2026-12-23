@@ -1,4 +1,4 @@
-// 區域配樂：audio/*.ogg 循環播放（不支援 Ogg 的 iPhone 改播同名 .mp3），換區交叉淡化；第一次使用者操作後才開始；可靜音（記在 localStorage）。
+// 區域配樂：audio/*.ogg 循環播放（不支援 Ogg 的 iPhone 改播同名 .mp3），換區交叉淡化；第一次使用者操作後才開始；可靜音（記在存檔）。
 export const TRACKS = {
   town: 'niedelat-town', forest: 'forest', lake: 'lantern-lake-night', cave: 'stone-cave',
   boss1: 'trihead-phase-1', boss2: 'trihead-phase-2',
@@ -17,9 +17,9 @@ const KEY = 'f085.mute';
 const VOL = 0.5, FADE = 1.6;
 
 export class Music {
-  constructor(btn) {
-    this.btn = btn; this.els = {}; this.want = null; this.started = false;
-    try { this.muted = localStorage.getItem(KEY) === '1'; } catch { this.muted = false; }
+  constructor(btn, store = null) {
+    this.store = store; this.btn = btn; this.els = {}; this.want = null; this.started = false;
+    try { this.muted = store?.getItem(KEY) === '1'; } catch { this.muted = false; }
     this.paint();
     btn?.addEventListener('click', () => this.setMute(!this.muted));
   }
@@ -28,7 +28,7 @@ export class Music {
   pause() { this.away = true; this.apply(); }
   resume() { this.away = false; this.apply(); }
   paint() { if (this.btn) { this.btn.setAttribute('aria-pressed', String(this.muted)); this.btn.textContent = this.muted ? '音樂 關' : '音樂 開'; } }
-  setMute(m) { this.muted = m; try { localStorage.setItem(KEY, m ? '1' : '0'); } catch {} this.paint(); this.apply(); }
+  setMute(m) { this.muted = m; this.store?.setItem(KEY, m ? '1' : '0'); this.paint(); this.apply(); }
   el(k) {
     if (!this.els[k]) {
       const a = new Audio(); this.type ||= musicType(a);

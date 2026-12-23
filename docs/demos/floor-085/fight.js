@@ -28,7 +28,7 @@ export class Fight {
     this.pc = new PlayerCombat();
     this.tri = new Trihead();
     this.swing = null; this.dash = null; this.spin = 0; this.deadT = 0;
-    this.kills = 0; this.parries = 0; this.exp = 0;
+    this.kills = 0; this.parries = 0; this.exp = 0; this.expFrom = 0;
     this.pivot = player.userData.pivot; this.rig = player.userData.rig;
     // 魔物戰鬥欄位
     for (const f of foes.list) {
@@ -289,6 +289,8 @@ export class Fight {
 
   // ── Boss ──
   get defeated() { return this.quest.flag('flag_f085_trihead_defeated'); }
+  // Boss 戰進行中（接戰到倒下，或到結算畫面為止）：期間不存檔
+  get bossBusy() { return this.boss.dead ? this.deathT !== undefined && !this.defeatedShown : this.tri.engaged; }
   engage() {
     this.tri.reset(); this.tri.engaged = true; this.boss.quiet = true;
     this.hud.flash('三頭漩渦　The Maelstrom Of Trihead');
@@ -376,7 +378,7 @@ export class Fight {
   showResult() {
     const first = this.quest.bossDefeated(); this.quest.unlock?.('monsters', 'boss');
     this.onBossDefeated?.(first);
-    const exp = bossExp() + this.exp; this.exp = exp;
+    this.exp += bossExp(); const exp = this.exp - this.expFrom; // 結算只列這次遊玩獲得的，不含存檔裡原有的
     const got = first ? (this.onBossDrop?.() || []) : [];
     this.lines?.fire('exit_open'); this.lines?.fire('map_closeup');
     $('result-body').innerHTML = `<p>獲得經驗值　<b>${exp.toLocaleString()}</b></p><p>獲得 Col　<b>8,500</b></p>

@@ -37,13 +37,14 @@ export function paintFloorMap() {
 }
 
 const KEY = 'f085.discovered';
-export function loadDiscovered() {
-  try { return new Set(JSON.parse(localStorage.getItem(KEY) || '["nidrat"]')); } catch { return new Set(['nidrat']); }
+export function loadDiscovered(store) {
+  try { return new Set(JSON.parse(store?.getItem(KEY) || '["nidrat"]')); } catch { return new Set(['nidrat']); }
 }
-export function saveDiscovered(set) { try { localStorage.setItem(KEY, JSON.stringify([...set])); } catch {} }
+export function saveDiscovered(set, store) { store?.setItem(KEY, JSON.stringify([...set])); }
 
 export class Hud {
-  constructor({ onTravel }) {
+  constructor({ onTravel, store = null }) {
+    this.store = store;
     this.base = paintFloorMap();
     this.mini = document.getElementById('minimapCanvas');
     this.mg = this.mini.getContext('2d');
@@ -53,7 +54,7 @@ export class Hud {
     this.zone = document.getElementById('zone');
     this.coords = document.getElementById('coords');
     this.toast = document.getElementById('toast');
-    this.discovered = loadDiscovered();
+    this.discovered = loadDiscovered(store);
     this.onTravel = onTravel;
     this.lastZone = null;
     this.layout = new HudLayout();
@@ -63,7 +64,7 @@ export class Hud {
   }
   discover(id) {
     if (this.discovered.has(id)) return false;
-    this.discovered.add(id); saveDiscovered(this.discovered);
+    this.discovered.add(id); saveDiscovered(this.discovered, this.store);
     const n = NODES.find((m) => m.id === id);
     this.flash(`發現　${n.n}．${n.name}`);
     return true;

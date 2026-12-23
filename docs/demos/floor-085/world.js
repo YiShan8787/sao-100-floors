@@ -36,6 +36,8 @@ import { Post } from './post.js';
 import { createHero } from './hero.js';
 import { createSharedHud } from './hud-shared.js';
 import { attachFrame } from './hud-frame.js';
+import { openFloorSave, loadExp, saveExp, KEYS, FILE } from './save.js';
+import { SavePanel } from './save-panel.js';
 import { createPace } from './pace.js';
 import { lookOf } from './look.js';
 import { updateSight } from './sight.js';
@@ -294,6 +296,13 @@ const boss = new Boss(scene, gl, collider);
 scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.side === T.DoubleSide && m.transparent) m.forceSinglePass = true; });
 const buildMs = performance.now() - t0;
 
+// 存檔：Boss 戰進行中的變動等戰鬥結束才寫入（save.js）；載入完成前的提示留到畫面出現再顯示
+const live = { fight: null, hud: null };
+const store = await openFloorSave({ hold: () => !!live.fight?.bossBusy, notify: (text) => live.hud?.flash(text) });
+addEventListener('storage', (e) => { if (e.key === FILE.saveKey) store.check(); });
+addEventListener('pagehide', () => store.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
+
 // 玩家：簡化人形（黑色長外套＋背劍）
 const player = new T.Group();
 { const b = blobShadow(1.7); b.material = b.material.clone(); b.material.opacity = 0.58; const c = blobShadow(0.75); c.material = b.material.clone(); c.material.opacity = 0.5; c.position.y = 0.23; c.renderOrder = 2; player.add(b, c); } // 人物腳下接觸影：外圈中淡、腳底深核（不浮也不成黑洞）
@@ -320,15 +329,15 @@ const playerRim = { value: 0 };
 scene.add(player);
 // 正式角色：沿用第 24 層的英雄模型（hero.js）；載入失敗時保留上面的簡化人形
 // 主角預設桐人，可切換亞絲娜、有紀（Tab 依序、Shift+1/2/3 指定、選單「主角」鈕、手機共用介面的隊伍頭像）；預設開啟（桌機 hero_kirito.glb，手機本層 _phone）；?hero=off 退回簡化人形
-const hero = params.get('hero') === 'off' ? null : await createHero(player, { low: lowSpec, prefer: params.get('hero') || 'kirito' }).catch((e) => { console.warn('hero', e); return null; });
+const hero = params.get('hero') === 'off' ? null : await createHero(player, { low: lowSpec, prefer: params.get('hero') || store.getItem(KEYS.hero) || 'kirito' }).catch((e) => { console.warn('hero', e); return null; });
 if (hero) player.userData.rig.visible = false;
 
 const state = { x: 0, y: 14, yaw: Math.PI, camYaw: Math.PI, pitch: 0.32, dist: 9, night: false, lastNode: 'nidrat' };
 const keys = new Set();
-const hud = new Hud({ onTravel: (n) => travel(n) });
+const hud = new Hud({ onTravel: (n) => travel(n), store });
 
-const quest = new Quest(window.localStorage);
-const music = new Music(document.getElementById('mutebtn'));
+const quest = new Quest(store);
+const music = new Music(document.getElementById('mutebtn'), store);
 const ok = (x, y) => walkable(x, y) && !collider.blocked(x, y, 0.4);
 function tryMove(nx, ny) {
   if (ok(nx, ny)) { state.x = nx; state.y = ny; }
@@ -340,6 +349,7 @@ const fight = new Fight({ scene, camera, foes, boss, player, state, hud, music, 
   onRespawn: () => { potions?.stop(); const n = NODES.find((m) => m.id === (state.lastNode === 'hall' ? 'sluice' : state.lastNode)) || NODES[0]; travel(n); hud.flash(`在 ${n.short} 重新站起`); },
   onBossDefeated: () => { hud.discovered.add('hall'); } });
 if (quest.flag('flag_f085_trihead_defeated')) fight.setDefeated();
+live.fight = fight; fight.exp = fight.expFrom = loadExp(store); let savedExp = fight.exp;
 // 共用打擊手感（docs/shared/feel，來源第 24 層）：命中與受擊的鏡頭晃動、手機震動
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const feel = createFeel({ vibrate: browserVibrate(), reducedMotion: still.matches });
@@ -361,7 +371,7 @@ const goalGlow = createTargetOutline(T, mergeVertices, { plate: [story.sl.plate]
 const sfx = new Sfx(music);
 startSound(music, sfx);
 fight.sfx = sfx; story.sfx = sfx;
-const bag0 = createBag(window.localStorage);
+const bag0 = createBag(store);
 // 拾取同時解鎖圖鑑物品
 const bag = { ...bag0, add: (item, n) => { const ok = bag0.add(item, n); if (ok && codexKindOf(item)) quest.unlock(codexKindOf(item), item); return ok; } };
 for (const it of bag0.list()) if (codexKindOf(it.id)) quest.unlock(codexKindOf(it.id), it.id);
@@ -370,11 +380,11 @@ if (quest.flag('flag_f085_trihead_defeated')) quest.unlock('monsters', 'boss');
 const loot = new Loot(scene, { bag, sfx, hud, heightAt });
 fight.onDrop = (kind, x, y) => loot.drop(rollDrops(kind), x, y);
 fight.onBossDrop = () => { const l = rollDrops('boss'); for (const d of l) bag.add(d.item, d.n); if (l.length) sfx.play('pickup'); return l.map((d) => ({ ...d, name: ITEMS[d.item].name })); };
-const journal = new Journal(quest, sfx, bag);
-const wallet = createWallet(window.localStorage);
-const tutorialLock = createTutorialLock(window.localStorage, bag);
-const shop = createVendorShop({ bag, wallet, store: window.localStorage, lock: tutorialLock });
-const tools = createTools({ bag, store: window.localStorage });
+const journal = new Journal(quest, sfx, bag, new SavePanel(store, { busy: () => fight.bossBusy }));
+const wallet = createWallet(store);
+const tutorialLock = createTutorialLock(store, bag);
+const shop = createVendorShop({ bag, wallet, store, lock: tutorialLock });
+const tools = createTools({ bag, store });
 const shopUI = new ShopUI({ shop, bag, wallet, sfx, tools, onClose: (l) => { if (l) hud.flash(`商販：${l[1]}`); } });
 story.onShop = () => shopUI.toggle(true);
 // 生活技能：共用小遊戲存在時才放採集點（功能檢查見 life.js）
@@ -426,8 +436,7 @@ const subEl = document.getElementById('subtitle');
 const bossLines = new BossLines({ show: (l) => { subEl.classList.toggle('on', !!l); if (l) { subEl.querySelector('b').textContent = l.speaker; subEl.querySelector('span').textContent = l.text; hud.layout.update(true); } } });
 fight.lines = bossLines;
 let lifePrompt = false;
-const RETURN_KEY = 'f085.bossReturnSeen';
-let returnSeen = false; try { returnSeen = localStorage.getItem(RETURN_KEY) === '1'; } catch {}
+let returnSeen = store.getItem(KEYS.returnSeen) === '1';
 let stepPhase = 0;
 
 // R22 QA：拱橋橋面（每節 5.2×8 m、面高 0.9）：站上去時腳踩橋面，不陷進去
@@ -494,8 +503,9 @@ function setNight(on) {
   lamps.night = on;
   playerRim.value = on ? 1.3 : 0;
 }
-setNight(params.get('night') === '1');
-document.getElementById('nightbtn').onclick = () => setNight(!state.night);
+setNight((params.get('night') ?? store.getItem(KEYS.night)) === '1');
+const toggleNight = () => { setNight(!state.night); store.setItem(KEYS.night, state.night ? '1' : '0'); };
+document.getElementById('nightbtn').onclick = toggleNight;
 
 // 輸入
 addEventListener('keydown', (e) => {
@@ -504,7 +514,7 @@ addEventListener('keydown', (e) => {
   if (photo?.busy) return; // 合照期間：P 與預覽按鈕由合照模組處理
   if (e.code === 'KeyO' && !e.repeat) journal.toggle();
   if (e.code === 'KeyM') hud.toggleMap();
-  if (e.code === 'KeyN') setNight(!state.night);
+  if (e.code === 'KeyN') toggleNight();
   if (e.code === 'Escape') { hud.toggleMap(false); if (journal.open) journal.toggle(false); if (shopUI.open) shopUI.toggle(false); if (life.open) life.close(); }
   if (params.has('debug') && e.code === 'KeyH') {
     // 除錯：交戰中直接破壞右頭；未交戰時只切換顯示
@@ -566,12 +576,12 @@ function heroLabels() {
   const help = document.getElementById('help'); if (help) help.textContent = help.textContent.replace(/K\/L 劍技（[^）]*）|K\/L 劍技/, `K/L 劍技（${arc}／${leap}）`);
   shud?.setHero(hero.party(), { arc, leap });
 }
-if (hero) { heroLabels(); hero.onChange(() => { heroLabels(); hud.flash(`切換主角：${hero.name}`); }); }
+if (hero) { heroLabels(); hero.onChange((id) => { store.setItem(KEYS.hero, id); heroLabels(); hud.flash(`切換主角：${hero.name}`); }); }
 let runToggle = false;
 const pace = createPace();
 const face = attachFrame({
   attack: () => fight.attack(), skill: (id) => fight.skill(id), dodge: () => fight.dodge(moveAngle()), guard: (on) => fight.guard(on), use: () => (use(), true),
-  select: (slot) => switchHero(slot), map: (open) => hud.toggleMap(open), night: () => setNight(!state.night), sound: () => document.getElementById('mutebtn').click(),
+  select: (slot) => switchHero(slot), map: (open) => hud.toggleMap(open), night: toggleNight, sound: () => document.getElementById('mutebtn').click(),
   journal: (on) => journal.toggle(on), potion: (k) => usePotion(k),
 }, { fight, story, hud, state, hero, journal, bag, potions, wallet, music, debug: params.has('debug') });
 if (shud) shud.minimap(document.getElementById('minimapCanvas'));
@@ -762,6 +772,7 @@ function frame() {
     }
   }
   fight.update(dt, t);
+  if (fight.exp !== savedExp) saveExp(store, savedExp = fight.exp);
   story.update(dt, t); sylvern.update(dt);
   potions.update(dt);
   { const k = potions.pick(), n = k ? bag.count(POTIONS[k].id) : 0, cd = Math.ceil(potions.cooldown); potionBtn.classList.toggle('off', !k); potionN.textContent = cd ? `${cd}s` : k ? `×${n}` : ''; }
@@ -770,7 +781,7 @@ function frame() {
   bossLines.update();
   // 擊敗三頭漩渦後第一次回到尼德拉特：三人的回城台詞（只播一次）
   if (!returnSeen && quest.flag('flag_f085_trihead_defeated') && Math.hypot(state.x, state.y) < 60) {
-    returnSeen = true; try { localStorage.setItem(RETURN_KEY, '1'); } catch {} bossLines.group('return');
+    returnSeen = true; store.setItem(KEYS.returnSeen, '1'); bossLines.group('return');
   }
   const gh = heightAt(state.x, state.y);
   const ph = Math.max(gh, WATER_LEVEL - 0.6, deckAt(state.x, state.y), plazaTop(state.x, state.y));
@@ -925,12 +936,13 @@ function frame() {
 settledAt = performance.now(); dynres.reset(settledAt); // 載入時間不算卡頓
 requestAnimationFrame(frame);
 loadEl.remove();
+live.hud = hud; if (store.problem()) hud.flash(store.problem());
 
 // 測試與截圖用
 window.__f085 = {
   scene, renderer, camera, state, place: (x, y, yaw) => { state.x = x; state.y = y; state.yaw = state.camYaw = yaw; },
   travel: (id) => travel(NODES.find((n) => n.id === id || n.n === id)), setNight, hud,
-  hero, switchHero, photo, photoEstimate: () => photoEstimate, sylvern, collider, foes, boss, blds, fight, story, quest, music, sfx, journal, bag, loot, bossLines, shop, shopUI, wallet, life, LIFE_DATA, tools, potions, usePotion,
+  hero, switchHero, photo, photoEstimate: () => photoEstimate, sylvern, collider, foes, boss, blds, fight, story, quest, music, sfx, journal, bag, loot, bossLines, shop, shopUI, wallet, store, life, LIFE_DATA, tools, potions, usePotion,
   blocked: (x, y) => collider.blocked(x, y, 0.4),
   get gameTime() { return gameTime; },
   get quality() { return { level, trim, scale: dynres.scale, ratio: renderer.getPixelRatio(), fixed: fixedLevel, ...look }; },

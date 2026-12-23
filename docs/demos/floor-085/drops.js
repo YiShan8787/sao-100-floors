@@ -54,7 +54,7 @@ export function rollDrops(kind, rnd = Math.random) {
   return out;
 }
 
-// 背包：共用 createInventory，存在 localStorage（損壞時從空背包開始）
+// 背包：共用 createInventory，存在本層存檔（損壞時從空背包開始）
 export const BAG_KEY = 'f085.bag';
 export function createBag(store = null) {
   const inv = createInventory();
