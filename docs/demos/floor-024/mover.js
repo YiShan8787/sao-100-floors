@@ -1,7 +1,12 @@
 // How fast and where the player goes, and which way the body looks. No DOM and no Three.js here.
 export const speeds = {walk:2.8,run:6,combat:{forward:3.2,side:2.8,back:2.2}};
 export const dodge = {length:3.2,steps:24,cooldown:42,safe:[3,14]};
-const runFrom = .92, runUntil = .85, gain = 1/.15; // a stick pushed this far runs; full speed is reached within 0.15 s
+const runFrom = .92, runUntil = .85;
+// The rule every floor shares; the speeds are its own. `pushed` is the last answer, so the edge does not flicker.
+export const stickRuns = (far, pushed) => far >= (pushed ? runUntil : runFrom);
+// How much of the walking speed a half-pushed stick gives.
+export const walkShare = far => Math.min(1,far/runUntil);
+const gain = 1/.15; // full speed is reached within 0.15 s
 
 export const near = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
 // The stick turned by the camera, as a world direction no longer than 1.
@@ -25,10 +30,10 @@ export function createMover() {
     // Speed for one step. held is Shift, target the direction of the enemy while fencing.
     step(stick, facing, {combat,held,target}, dt) {
       const [dx,dz] = wish(stick), far = Math.hypot(dx,dz);
-      pushed = stick.analog && far >= (pushed ? runUntil : runFrom);
+      pushed = stick.analog && stickRuns(far,pushed);
       const run = far > 0 && !combat && (held || pushed);
       const full = combat ? fencingSpeed(near(Math.atan2(dz,-dx),facing)) : run ? speeds.run : speeds.walk;
-      const share = !far ? 0 : run || !stick.analog ? 1/far : Math.min(1,far/runUntil)/far;
+      const share = !far ? 0 : run || !stick.analog ? 1/far : walkShare(far)/far;
       const ax = dx*share*full-vx, az = dz*share*full-vz, off = Math.hypot(ax,az), most = (run || Math.hypot(vx,vz) > speeds.combat.forward ? speeds.run : speeds.walk)*gain*dt;
       const k = off > most ? most/off : 1;
       vx += ax*k;
