@@ -8,7 +8,7 @@ function setup({ calm = false } = {}) {
   const log = [], pc = new PlayerCombat(), drawn = [];
   const fight = { pc, swing: null, softLock: () => null, attack: () => log.push('attack'), dodge: () => log.push('dodge'), guard: (on) => log.push('guard ' + on),
     skill(id) { const s = pc.skill(id); if (!s) return false; log.push('cast ' + id); this.swing = { kind: id }; return true; }, resolveSwing() { pc.sp += 3; } };
-  const hero = { id: 'kirito', skillName: () => '音速衝擊' };
+  const hero = { id: 'kirito', skillName: () => '音速衝擊', skillMove: () => 'sonic_leap' };
   const burst = createHeroBurst({ fight, hero, foes: { list: [] }, boss: { g: { visible: false } }, state: { x: 0, y: 0, yaw: 0 }, collider: { blocked: () => false }, heightAt: () => 0, overlay: { render: (v) => drawn.push(v) }, calm });
   const run = (steps) => { for (let i = 0; i < steps; i++) burst.update(1 / 60); };
   return { log, pc, fight, hero, burst, run, drawn };

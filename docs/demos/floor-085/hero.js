@@ -30,8 +30,6 @@ const SKILLS = {
   yuuki: { arc: { move: 'snake_bite', name: '蛇咬' }, leap: { move: 'rage_spike', name: '憤怒刺擊' } }
 };
 export const skillName = (hero, kind) => SKILLS[hero]?.[kind]?.name;
-// 該劍技在第 24 層招式資料裡的代號（burst.js 用來查招式小字）
-export const skillMove = (hero, kind) => SKILLS[hero]?.[kind]?.move;
 export const roster = () => ROSTER.map((r, i) => ({ slot: i + 1, id: r.id, name: r.name }));
 let fitted = false;
 function fit() {
@@ -95,6 +93,7 @@ export async function createHero(player, { low = false, prefer = 'kirito' } = {}
     loaded: (id) => fetch(ROSTER.find((r) => r.id === id) || ROSTER[0]),
     onChange: (f) => listeners.add(f),
     skillName: (kind) => skillName(cur.entry.id, kind),
+    skillMove: (kind) => SKILLS[cur.entry.id]?.[kind]?.move, // 該劍技在第 24 層招式資料裡的代號
     party: () => ROSTER.map((r, i) => ({ slot: i + 1, id: r.id, name: r.name, active: r.id === cur.entry.id })),
     select: (slot) => { const r = ROSTER[slot - 1]; return r ? use(r.id) : Promise.resolve(cur); },
     cycle() { const i = ROSTER.findIndex((r) => r.id === (want || cur.entry.id)); return use(ROSTER[(i + 1) % ROSTER.length].id); },

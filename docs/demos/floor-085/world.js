@@ -273,6 +273,7 @@ const flies = (() => {
 const zones = buildZones(scene, collider);
 const cave = buildCave(scene, collider, env.ground);
 pieces.find((p) => p.list.includes(hallSet.meshes[0])).list.push(cave.swirl); // 石廳的漩渦跟石廳一起顯示
+const street = []; // 街邊燈籠、藤籃與花：跟其他小道具用同一個可見距離（手機）
 const small = []; // 霧林道的樹根與路樁：140 公尺外只剩兩三個像素又隔著霧，不畫（手機）
 // 手機：橫跨整層或圍著廣場一圈的網格分塊，讓鏡頭外的部分不畫
 if (lowSpec) {
@@ -281,10 +282,11 @@ if (lowSpec) {
   const ring = /^(p2-curb|hedge:|plaza-beds$)/;
   for (const p of pieces) p.list = p.list.map((m) => {
     if (/^(roots|shroud-posts)$/.test(m.name)) { const g = chunk(m, 60); small.push(g); return g; }
+    if (/^(p2-lantern|p2-basket|street-flowers)$/.test(m.name)) { const g = chunk(m, 24); street.push(g); return g; }
     return ring.test(m.name) ? chunk(m, 24) : m;
   });
 }
-const smallCull = new FogCull(small);
+const smallCull = new FogCull(small), streetCull = new FogCull(street);
 const fogCull = new FogCull([routes, flowers.mesh, flowers.halos, flowers.reflect, ...zones.meshes]);
 const farBuildings = lowSpec && !params.has('nofar') ? new FarBuildings(blds.placed.map((b) => b.g), await (await fetch('./models/far-tris.json')).json()) : null;
 let farFolk = null;
@@ -837,7 +839,7 @@ function frame() {
   if (bridgeMerged.length) { const on = Math.hypot(bridgeC.x - camera.position.x, -bridgeC.y - camera.position.z) < scene.fog.far + 60; for (const m of bridgeMerged) m.visible = on; } // R28：合併後的拱橋照舊依距離隱藏
   for (const b of blds.placed) if (!b.merged) b.g.visible = Math.hypot(b.x - camera.position.x, -b.y - camera.position.z) < (lowSpec && b.kind === 'bridge' ? 44 : scene.fog.far + 15); // budget-by-scene：手機流水迴廊只畫近處幾節拱橋
   trees.update(camera, scene.fog.far);
-  fogCull.update(camera.position, scene.fog.far); smallCull.update(camera.position, 140);
+  fogCull.update(camera.position, scene.fog.far); smallCull.update(camera.position, 140); streetCull.update(camera.position, look.props);
   flowers.reflect.visible &&= flowers.reflect.material.opacity > 0;
   zones.foam.visible = Math.hypot(camera.position.x - NODES[5].x, -camera.position.z - NODES[5].y + 36) - 50 < scene.fog.far;
   farBuildings?.update(camera.position);

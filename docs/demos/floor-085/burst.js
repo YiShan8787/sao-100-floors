@@ -4,7 +4,6 @@ import { createCinema, prefersReducedMotion } from '../../shared/burst/burst-cin
 import { createBurstOverlay } from '../../shared/burst/burst-overlay.js';
 import { notes } from '../floor-024/skill-notes.js';
 import { SKILLS } from './combat.js';
-import { skillMove } from './hero.js';
 
 const KIND = 'leap', STEP = 1 / 60;
 // 每位主角第一次放完整特寫（1.2 秒，同第 24 層）；這招六秒就能再放，之後只播 0.5 秒的短版
@@ -43,7 +42,7 @@ export function createHeroBurst({ fight, hero, foes, boss, state, collider, heig
     if (id !== KIND || !pc.canAct() || pc.cd[KIND] > 0 || pc.sp < SKILLS[KIND].sp) return own.skill(id);
     const a = fight.softLock(); if (a !== null) state.yaw = a;
     turn = pickTurn(free); owed = 0;
-    cinema.start({ name: hero.skillName(KIND), move: skillMove(hero.id, KIND) }, COLOR[hero.id], seen.has(hero.id) ? LENGTH.again : LENGTH.full);
+    cinema.start({ name: hero.skillName(KIND), move: hero.skillMove(KIND) }, COLOR[hero.id], seen.has(hero.id) ? LENGTH.again : LENGTH.full);
     seen.add(hero.id);
     return true;
   };
