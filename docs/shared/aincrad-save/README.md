@@ -154,6 +154,22 @@ await save.patch((w) => {
 - `save.replace(null, { confirmed: true })`：玩家明確選擇「重新開始」時使用，舊內容同樣移到隔離區。匯入和重新開始都會把 `saved_at_iso` 換成現在的時間。
 - `save.backupStatus()`：回傳 `{ rev, exported_rev, exported_at, exported_restorable, exported_reason, changed_since_export, persistent }`。`exported_restorable` 是 `true`、`false`，或 `null`（沒有匯出紀錄，或舊版紀錄沒有記錄，視為未知）。`changed_since_export` 比對的是內容本身，不只是 `rev`（匯入另一份同 `rev` 的存檔、重新開始後都會變回 `true`）；上次匯出的檔案不能匯回或未知時也算沒有備份，讓樓層在打倒 Boss、拿到關鍵物品之後決定要不要問玩家「要不要匯出一份備份？」。不要自動跳出，也不要常常問。備份提醒只針對能正常載入的進度；救援檔能否匯回看 `restorable`，壞檔或新版存檔先照 `load()` 的狀態處理。
 
+## 層內存檔（floor-save.js）
+
+樓層還沒改用上面的共用存檔時，用這個檔案把本層進度存在 localStorage 的一個鍵裡（`floor-NNN:save`）。它和共用存檔互不讀寫。
+
+```js
+import { createFloorSave, bufferSave } from '../../shared/aincrad-save/floor-save.js';
+const file = createFloorSave({ floor: 85, prefix: 'f085.', keep: ['f085.mute'], oneTab: true, adoptOnce: true });
+const store = bufferSave(await file.openSave(), { hold: () => bossFight, onProblem: (code) => notice(code) });
+```
+
+- `openSave()` 不會失敗。存檔毀損或來自較新版本時，原文不動並另留一份 `floor-NNN:save.damaged`，遊戲在記憶體裡繼續，直到玩家匯入或重新開始。
+- 帶有 `prefix` 的散落舊鍵會搬進存檔，讀回確認後才刪除。`adoptOnce` 表示只在還沒有存檔時搬。
+- `oneTab`：別的分頁存過之後，這個分頁停止寫入，不會蓋掉較新的進度。
+- `bufferSave` 的介面同 `getItem`／`setItem`，不丟例外；同時變動的項目一次寫入。`hold()` 為真時（例如 Boss 戰）先不寫。離開頁面時請呼叫 `flush()`。
+- `onProblem` 的代碼：`blocked` 瀏覽器不允許、`full` 空間不足（會自動再試）、`damaged` 存檔毀損、`tab` 另一個分頁較新。
+
 ## 測試
 
 在 repo 根目錄執行：
