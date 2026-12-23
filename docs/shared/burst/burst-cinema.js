@@ -15,11 +15,10 @@ export function createCinema({ calm = false, reading = () => '', name = s => s?.
   return {
     config: cfg,
     get cutting() { return Boolean(cut); },
-    // color: CSS colour of the burst light. length: steps of this cut-in, when it should differ (a repeat may be shorter).
-    start(skill, color, length = cfg.length) {
-      cut = { skill, color, age: 0, length: calm ? Math.min(cfg.calmLength, length) : length };
-      play = null;
-      flash = null;
+    // color: CSS colour of the burst light.
+    start(skill, color) {
+      cut = { skill, color, age: 0, length: calm ? cfg.calmLength : cfg.length };
+      play = flash = null;
     },
     // One step. Returns the skill once its cut-in is over (cast it now), otherwise null.
     step() {
