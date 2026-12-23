@@ -19,10 +19,11 @@ export class Music {
     try { this.muted = localStorage.getItem(KEY) === '1'; } catch { this.muted = false; }
     this.paint();
     btn?.addEventListener('click', () => this.setMute(!this.muted));
-    const go = () => { this.started = true; this.apply(); removeEventListener('pointerdown', go, true); removeEventListener('keydown', go, true); };
-    addEventListener('pointerdown', go, true); addEventListener('keydown', go, true);
-    addEventListener('pointerdown', () => { if (this.blocked) this.apply(); }, true); // 播放受阻：下次互動再試
   }
+  // 由 phone.js 的 startSound 呼叫：每次點擊或按鍵、切到背景、回到遊戲
+  unlock() { if (!this.started || this.blocked) { this.started = true; this.apply(); } } // 播放受阻：下次互動再試
+  pause() { this.away = true; this.apply(); }
+  resume() { this.away = false; this.apply(); }
   paint() { if (this.btn) { this.btn.setAttribute('aria-pressed', String(this.muted)); this.btn.textContent = this.muted ? '音樂 關' : '音樂 開'; } }
   setMute(m) { this.muted = m; try { localStorage.setItem(KEY, m ? '1' : '0'); } catch {} this.paint(); this.apply(); }
   el(k) {
@@ -32,7 +33,7 @@ export class Music {
   duck(sec) { this.duckT = sec; }
   play(k) { if (k !== this.want) { this.want = k; this.apply(); } }
   apply() {
-    if (!this.started || this.muted) { for (const a of Object.values(this.els)) a.pause(); return; }
+    if (!this.started || this.muted || this.away) { for (const a of Object.values(this.els)) a.pause(); return; }
     this.blocked = false; // 切曲或使用者互動時才重試播放
     if (this.want) { const a = this.el(this.want); if (a.paused) this.tryPlay(a); }
   }
@@ -40,7 +41,7 @@ export class Music {
   // 每幀：目標曲目音量淡入，其餘淡出
   update(dt) {
     if (this.duckT > 0) this.duckT -= dt;
-    if (!this.started || this.muted) return;
+    if (!this.started || this.muted || this.away) return;
     for (const [k, a] of Object.entries(this.els)) {
       const target = k === this.want ? VOL * ((this.duckT || 0) > 0 ? 0.708 : 1) : 0; // 希爾文首次俯衝：配樂降 3 dB
       const v = a.volume + Math.sign(target - a.volume) * Math.min(Math.abs(target - a.volume), (VOL / FADE) * dt);

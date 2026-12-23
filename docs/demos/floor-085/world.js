@@ -21,6 +21,7 @@ import { Kit, blobShadow } from './kit.js';
 import { loadModels, placeBuildings, Foes, Boss } from './models.js';
 import { Quest, SLUICE, INN_PRICE, SPOTS as QSPOTS, minimapPois } from './quest.js';
 import { Sfx, stepSurface } from './sfx.js';
+import { startSound } from './phone.js';
 import { Journal } from './journal.js';
 import { createBag, rollDrops, ITEMS, itemInfo } from './drops.js';
 import { LIFE_DATA } from './life-data.js';
@@ -319,6 +320,7 @@ if (hero) for (const [k, run] of [['attack', () => hero.attack()], ['skill', (id
 const story = new Story({ scene, quest, hud, collider, state, lowSpec, onTravel: (id) => travel(NODES.find((n) => n.id === id)), fight });
 await story.loadNpcs();
 const sfx = new Sfx(music);
+startSound(music, sfx);
 fight.sfx = sfx; story.sfx = sfx;
 const bag0 = createBag(window.localStorage);
 // 拾取同時解鎖圖鑑物品

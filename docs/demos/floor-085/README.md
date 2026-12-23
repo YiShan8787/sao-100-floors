@@ -31,7 +31,7 @@ python -m http.server 3000 --bind localhost --directory docs
 | 關閉面板 | Esc | 面板的關閉鈕 |
 | 日夜 | N | — |
 
-- 「音樂」按鈕同時開關配樂與音效（記住設定），第一次點擊或按鍵後才開始播放。
+- 「音樂」按鈕同時開關配樂與音效（記住設定），第一次點擊或按鍵後才開始播放。iPhone 靜音鍵打開時仍有聲音，切到背景會暫停。
 - 走近節點約 40 公尺即記為已發現，可從全層地圖傳送。
 - 鏡頭碰到建築、魔物或 Boss 會拉近，不會穿進去。
 - HP 歸零後 2.6 秒在最後到過的節點重生，Boss 重置，任務進度不變。
@@ -115,7 +115,7 @@ three.js 沿用第 041 層的 r170 模組，GLTFLoader 沿用第 010 層 vendor�
 node scripts/test_floor_085.mjs          # 資料、幾何、戰鬥、任務、掉落、商販、生活技能、模型大小
 python scripts/browser_floor_085.py      # 瀏覽器測試（msedge）；加 --shots DIR 輸出截圖
 python scripts/browser_floor_085_sweep.py --view desktop   # 九區各轉八個方向的整幀上限；另有 portrait、landscape、message（提示訊息）、boss（Boss 戰介面不重疊），--hero 換主角，--part 1/2 分半跑
-node scripts/test_floor_085_phone.mjs    # 走跑步態、點兩下不放大
+node scripts/test_floor_085_phone.mjs    # 走跑步態、聲音啟用與背景暫停
 python scripts/browser_floor_085_phone.py --part turn      # 手機轉向；另有 panels（橫式各面板點得到）、walk（實際速度），--browser webkit|chromium
 python scripts/bake_floor_085_far.py     # 改過 bld_*_low.glb 後重算遠處建築的可見三角形
 python scripts/validate_demos.py
