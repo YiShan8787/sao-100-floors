@@ -15,7 +15,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { freeSpot } from '../docs/demos/floor-085/hud-layout.js';
 import { Collider } from '../docs/demos/floor-085/collide.js';
-import { PlayerCombat, PLAYER, COMBO, SKILLS, GUARD, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD } from '../docs/demos/floor-085/combat.js';
+import { PlayerCombat, PLAYER, COMBO, SKILLS, GUARD, DODGE, rollShare, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD } from '../docs/demos/floor-085/combat.js';
+import { dodgeStep } from '../docs/demos/floor-024/mover.js';
 import { SIDE } from '../docs/demos/floor-085/quest.js';
 import { journalHTML } from '../docs/demos/floor-085/journal.js';
 import { stepSurface, SFX_KINDS } from '../docs/demos/floor-085/sfx.js';
@@ -188,7 +189,7 @@ await test('連擊三段倍率遞增，第三段後重新起手；劍技耗 SP �
   p.tick(SKILLS.arc.cd); p.sp = 10; assert.equal(p.skill('leap'), null, 'SP 不足');
   assert.equal(dealDamage(40, 1.5), 60);
 });
-await test('格擋三成傷害且免異常；0.35 秒內起防或 0.2 秒內出刀為彈開；閃避無敵', () => {
+await test('格擋三成傷害且免異常；0.35 秒內起防或 0.2 秒內出刀為彈開；翻滾全程無敵', () => {
   const p = new PlayerCombat();
   p.guard(true); p.tick(0.5);
   let r = p.incoming({ dmg: 100, status: 'bleed', facingDiff: 0.2 });
@@ -207,7 +208,14 @@ await test('格擋三成傷害且免異常；0.35 秒內起防或 0.2 秒內出�
   const w = new PlayerCombat(); w.tick(1); w.attack(); w.tick(0.1);
   assert.ok(w.incoming({ dmg: 100, facingDiff: 0 }).parried, '出刀彈開');
   assert.ok(!w.incoming({ dmg: 100, facingDiff: 0, parryable: false }).parried);
-  const d = new PlayerCombat(); d.dodge(); assert.ok(d.incoming({ dmg: 999 }).dodged);
+  // 翻滾：30 步 3.6 公尺，每一步都無敵；結束到下一次之間約 0.35 秒會受傷
+  assert.deepEqual([DODGE.dist, DODGE.dur], [3.6, 0.5]); assert.ok(Math.abs(DODGE.cd - DODGE.dur - 0.35) < 1e-9);
+  assert.equal(rollShare(0), 0); assert.ok(Math.abs(rollShare(1) - 1) < 1e-9 && rollShare(0.1) > 1 - rollShare(0.9), '開頭最快');
+  for (let i = 0; i < 30; i++) assert.ok(Math.abs(DODGE.dist * (rollShare((i + 1) / 30) - rollShare(i / 30)) - dodgeStep(i)) < 1e-9, `第 ${i} 步與第 24 層同距離`);
+  const d = new PlayerCombat(); assert.ok(d.dodge());
+  for (let i = 0; i < 29; i++) { d.tick(1 / 60); assert.ok(d.incoming({ dmg: 999 }).dodged, `第 ${i} 步`); assert.equal(d.dodge(), null); }
+  d.tick(2 / 60); assert.equal(d.incoming({ dmg: 100 }).dmg, 100, '滾完會受傷'); assert.equal(d.dodge(), null, '冷卻中');
+  d.tick(0.36); assert.ok(d.dodge(), '可以再滾');
   const u = new PlayerCombat(); u.guard(true); u.tick(1); assert.equal(u.incoming({ dmg: 700, guardable: false, parryable: false }).dmg, 700, '捲浪不能格擋');
 });
 await test('異常：出血與中毒持續扣血、緩速與孢子降速、暈眩不能行動；HP 歸零為死亡', () => {
