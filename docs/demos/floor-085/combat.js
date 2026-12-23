@@ -108,6 +108,28 @@ export class PlayerCombat {
   }
 }
 
+// 早按一點的出招：前一招或閃避冷卻剩不到 EARLY 秒時先記住最後一次，能動就出；其餘情況回傳要告訴玩家的原因。
+export const EARLY = 0.3;
+export class EarlyTap {
+  constructor(pc) { this.pc = pc; this.drop(); }
+  drop() { this.act = this.run = null; }
+  left(act) { return act === 'dodge' ? this.pc.cd.dodge : this.pc.busy; }
+  // 被拒絕的按鍵。run：之後要補做的動作
+  press(act, run) {
+    this.drop();
+    if (this.pc.dead) return '';
+    if (this.pc.status.stun) return '暈眩中，無法行動';
+    if (this.left(act) <= EARLY) { this.act = act; this.run = run; return ''; }
+    return act === 'dodge' ? '閃避冷卻中' : ''; // 揮劍途中看得到動作，不另外提示
+  }
+  tick() {
+    if (!this.act) return;
+    if (this.pc.dead || this.pc.status.stun) return this.drop();
+    if (this.left(this.act) > 0) return;
+    const run = this.run; this.drop(); run();
+  }
+}
+
 // 魔物（依 floors/floor-085/ecology.md）
 export const FOE_STATS = {
   treefolk: { name: '樹人', hp: 480, atk: 170, tele: 1.15, reach: 3.4, aggro: 11, chase: 2.4, cd: 2.8, stagger: false, exp: 60 },

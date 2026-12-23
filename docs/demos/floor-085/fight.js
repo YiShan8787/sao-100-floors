@@ -2,7 +2,7 @@
 // 規則與數值在 combat.js（純邏輯），這裡負責畫面、動作與輸入。
 import * as T from '../floor-041/three.module.min.js';
 import { BOSS_COL } from './drops.js';
-import { PlayerCombat, PLAYER, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD, angDiff , FOE_BODY, foeExp, bossExp, rollShare } from './combat.js';
+import { EarlyTap, PlayerCombat, PLAYER, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD, angDiff , FOE_BODY, foeExp, bossExp, rollShare } from './combat.js';
 import { rollWay } from '../floor-024/roll.js';
 import { NODES, heightAt, walkable , WATER_LEVEL } from './data.js';
 
@@ -28,7 +28,7 @@ function disc(color) {
 export class Fight {
   constructor({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, onRespawn, onBossDefeated }) {
     Object.assign(this, { scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, onRespawn, onBossDefeated });
-    this.pc = new PlayerCombat();
+    this.pc = new PlayerCombat(); this.early = new EarlyTap(this.pc);
     this.tri = new Trihead();
     this.swing = null; this.dash = null; this.roll = null; this.deadT = 0;
     this.kills = 0; this.parries = 0; this.exp = 0; this.expFrom = 0;
@@ -94,14 +94,22 @@ export class Fight {
     if (this.tri.engaged && !this.tri.dead && Math.hypot(hall.x - x, hall.y - y) < this.boss.radius + 6) return dirTo(x, y, hall.x, hall.y);
     return best ? dirTo(x, y, best.x, best.y) : null;
   }
+  // 還不能出招：快好了就先記住，否則說明原因
+  tooSoon(act, arg) {
+    const why = this.early.press(act, () => this[act](arg));
+    if (why) this.hud.flash(why);
+    return false;
+  }
   attack() {
-    const s = this.pc.attack(); if (!s) return false;
+    const s = this.pc.attack(); if (!s) return this.tooSoon('attack');
+    this.early.drop();
     const a = this.softLock(); if (a !== null) this.state.yaw = a;
     this.swing = { t: 0, dur: s.dur, kind: 'combo', step: s.step, reach: s.reach, all: false, hits: [{ at: s.dur * 0.45, mult: s.hits[0] }] };
     return true;
   }
   skill(id) {
-    const s = this.pc.skill(id); if (!s) { if (this.pc.canAct()) this.hud.flash(this.pc.cd[id] > 0 ? '劍技冷卻中' : 'SP 不足'); return false; }
+    const s = this.pc.skill(id); if (!s) { if (!this.pc.canAct()) return this.tooSoon('skill', id); this.hud.flash(this.pc.cd[id] > 0 ? '劍技冷卻中' : 'SP 不足'); return false; }
+    this.early.drop();
     const a = this.softLock(); if (a !== null) this.state.yaw = a;
     this.swing = { t: 0, dur: s.dur, kind: id, reach: s.reach, all: !!s.all, hits: s.hits.map((m, i) => ({ at: s.dur * (0.35 + 0.4 * i / Math.max(1, s.hits.length)), mult: m })) };
     if (s.dash) this.dash = { a: this.state.yaw, v: s.dash / 0.22, t: 0.22 };
@@ -109,7 +117,8 @@ export class Fight {
     return true;
   }
   dodge(moveAngle) {
-    const d = this.pc.dodge(); if (!d) return false;
+    const d = this.pc.dodge(); if (!d) return this.tooSoon('dodge', moveAngle);
+    this.early.drop();
     this.swing = null;
     // 往推的方向滾；沒推方向時離開敵人（沒有敵人則往背後）。起身時面向敵人；沒有敵人時，後滾翻維持原來的面向，其餘面向滾的方向。
     const yaw = this.state.yaw, foe = this.softLock(), a = moveAngle ?? (foe ?? yaw) + Math.PI;
@@ -408,7 +417,7 @@ export class Fight {
   // ── 主更新 ──
   update(dt, t) {
     const pc = this.pc, st = this.state;
-    pc.tick(dt);
+    pc.tick(dt); this.early.tick();
     if (pc.guarding && !this.dash) { const a = this.tri.engaged ? dirTo(st.x, st.y, hall.x, hall.y) : this.softLock(); if (a !== null) st.yaw = a; }
     // 揮劍
     const sw = this.swing;

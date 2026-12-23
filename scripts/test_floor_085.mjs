@@ -15,7 +15,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { freeSpot } from '../docs/demos/floor-085/hud-layout.js';
 import { Collider } from '../docs/demos/floor-085/collide.js';
-import { PlayerCombat, PLAYER, COMBO, SKILLS, GUARD, DODGE, rollShare, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD } from '../docs/demos/floor-085/combat.js';
+import { EarlyTap, EARLY, PlayerCombat, PLAYER, COMBO, SKILLS, GUARD, DODGE, rollShare, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD } from '../docs/demos/floor-085/combat.js';
 import { dodgeStep } from '../docs/demos/floor-024/mover.js';
 import { SIDE } from '../docs/demos/floor-085/quest.js';
 import { journalHTML } from '../docs/demos/floor-085/journal.js';
@@ -188,6 +188,19 @@ await test('連擊三段倍率遞增，第三段後重新起手；劍技耗 SP �
   p.tick(SKILLS.arc.dur + 0.01); assert.equal(p.skill('arc'), null, '冷卻中');
   p.tick(SKILLS.arc.cd); p.sp = 10; assert.equal(p.skill('leap'), null, 'SP 不足');
   assert.equal(dealDamage(40, 1.5), 60);
+});
+await test('早按的攻擊與閃避會在能動時補出一次；太早的閃避與暈眩會說明原因', () => {
+  const step = (p, e, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { p.tick(1 / 60); e.tick(); } };
+  const make = () => { const p = new PlayerCombat(), done = [], e = new EarlyTap(p); return { p, e, done, tap: (act) => { const ok = p[act](); if (ok) { e.drop(); return ok; } return e.press(act, () => { p[act](); done.push(act); }); } }; };
+  // 每 0.5 秒點一次攻擊：第三段 0.6 秒，早 0.1 秒的那一下也要算
+  let k = make(), hits = 0;
+  for (let i = 0; i < 12; i++) { if (k.tap('attack')?.hits) hits++; step(k.p, k.e, 0.5); }
+  assert.equal(hits + k.done.length, 12);
+  k = make(); k.tap('dodge'); step(k.p, k.e, 0.6); assert.equal(k.tap('dodge'), ''); step(k.p, k.e, 0.15); assert.equal(k.done.length, 0, '冷卻沒有縮短');
+  step(k.p, k.e, 0.1); assert.deepEqual(k.done, ['dodge']); step(k.p, k.e, 2); assert.equal(k.done.length, 1, '只補一次');
+  k = make(); k.tap('dodge'); step(k.p, k.e, 0.8 - EARLY - 0.1); assert.equal(k.tap('dodge'), '閃避冷卻中'); step(k.p, k.e, 1); assert.equal(k.done.length, 0);
+  k = make(); k.p.status.stun = 1; assert.equal(k.tap('attack'), '暈眩中，無法行動'); step(k.p, k.e, 2); assert.equal(k.done.length, 0);
+  k = make(); k.tap('attack'); step(k.p, k.e, 0.2); k.tap('attack'); k.p.hurt(9999); step(k.p, k.e, 1); assert.equal(k.done.length, 0, '倒下就作廢');
 });
 await test('格擋三成傷害且免異常；0.35 秒內起防或 0.2 秒內出刀為彈開；翻滾全程無敵', () => {
   const p = new PlayerCombat();
