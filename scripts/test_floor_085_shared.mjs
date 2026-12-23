@@ -85,3 +85,8 @@ test('停止引用、同名檔案、同名匯出都會被抓到', () => {
   assert.deepEqual(problems({ ...files, 'group-poses.js': 'export const other = 1;' }), ['group-poses.js 與 demos/floor-024/group-poses.js 同名，卻沒有引用它']);
   assert.deepEqual(problems({ ...files, 'mine.js': 'export function createTargetOutline() {}' }), ['mine.js 自己匯出 createTargetOutline，應改用 shared/outline/target.js']);
 });
+test('桐人褲子內縮只有第 24 層一份，本層載入後呼叫', () => {
+  const read = (f) => readFileSync(new URL(`../docs/demos/${f}`, import.meta.url), 'utf8');
+  assert.match(read('floor-024/kirito.js'), /export function tuckSeat\(/);
+  assert.match(read('floor-085/hero.js'), /entry\.mod\.tuckSeat\?\.\(T, face\)/);
+});

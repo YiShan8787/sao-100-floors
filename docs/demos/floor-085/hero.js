@@ -51,6 +51,7 @@ async function loadOne(entry, low) {
   let face;
   model.traverse((n) => { if (n.isSkinnedMesh) { n.frustumCulled = false; n.castShadow = !low; if (n.morphTargetDictionary) face = n; } });
   group.add(model);
+  entry.mod.tuckSeat?.(T, face); // 桐人：大衣底下的褲子略往內縮，跑步時才不會透出來（同第 24 層）
   // 翻滾時裙內的深色短褲往下接到襪口，不露出大腿；膚色在這一層不另外調亮
   if (entry.mod.shorts && face?.material.roughnessMap) yuuki.warmSkin(face.material, [1, 1, 1], entry.mod.shorts);
   const spec = fighters[entry.id];
