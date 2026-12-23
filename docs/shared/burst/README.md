@@ -17,7 +17,7 @@ const cinema = createCinema({
 });
 const overlay = createBurstOverlay({ container: document.body, zIndex: 40 });
 
-cinema.start(skill, '#5ab8ff');          // 放大招；期間樓層暫停敵人、移鏡頭
+cinema.start(skill, '#5ab8ff');          // 第三個參數可指定這次特寫的步數； 放大招；期間樓層暫停敵人、移鏡頭
 // 每個固定步（預設 1/60 秒）
 const ready = cinema.step();
 if (ready) castSkill(ready);             // 特寫結束，真正出招
@@ -30,8 +30,8 @@ overlay.render(paused ? null : cinema.view());
 
 ## 選項
 
-- `createCinema`：`length`、`calmLength`（特寫步數）、`stop`（頓幀倍率）、`flash`、`final`（閃光步數）、`calm`、`reading(skill)`、`name(skill)`。預設見 `DEFAULTS`。
-- `createBurstOverlay`：`doc`、`container`、`id`、`zIndex`、`bar`（黑邊高度）、`color`（預設光色）、`font`。預設見 `OVERLAY_DEFAULTS`。`destroy()` 移除加入的元素。
+- `createCinema`：`length`、`calmLength`（特寫步數）、`stop`（頓幀倍率）、`flash`、`final`（閃光步數）、`peak`、`finalPeak`（閃光強度 0–1）、`calm`、`reading(skill)`、`name(skill)`。預設見 `DEFAULTS`。
+- `createBurstOverlay`：`doc`、`container`、`id`、`zIndex`、`bar`（黑邊高度）、`nameAt`（招式名的高度，預設畫面中央；往下移就不會蓋住臉）、`color`（預設光色）、`font`。預設見 `OVERLAY_DEFAULTS`。`destroy()` 移除加入的元素。
 
 ## 減少動態
 

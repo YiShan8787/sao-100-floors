@@ -174,7 +174,7 @@ export function buildStreetDress(scene, env, lowSpec) {
       }
     }
   }
-  const curbs = I.build(scene, null, { tag: 'curb', cell: 1000 }).meshes;
+  const curbs = I.build(scene, null, { tag: 'curb', cell: lowSpec ? 24 : 1000 }).meshes;
   // 籬笆內側花帶（門前缺口不種）
   const d = { x: -200 / 297, y: 220 / 297 }, n = { x: d.y, y: -d.x }, doors = [48, 66, 84, 102], pts = [];
   const kinds = ['card_flowers_red', 'card_flowers_white', 'card_flowers_yellow', 'card_bellflower', 'card_flowers_red'];

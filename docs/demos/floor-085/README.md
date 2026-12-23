@@ -5,7 +5,7 @@ ai_role: "Claude Code 依樓層文件與布局提案建置試玩"
 
 # 第 085 層 · 尼德拉特與清流石窟 Demo
 
-全層 3D 試玩：主城尼德拉特、五段野外、清流石窟與守層 Boss 三頭漩渦，加上商販與生活技能。地形與植被由程式產生；建築、魔物、Boss 與 NPC 是 `models/` 內的 glb，由 `scripts/build_floor_085_*.py`（Blender）產生，各附手機用 `_low`。主角預設桐人，可切換亞絲娜、有紀，沿用第 24 層的 `hero_*.glb` 與 `arms*.glb`（CC BY-SA 4.0）；手機版 `models/hero_{kirito,asuna,yuuki}_phone.glb` 由 `_low` 經 `scripts/reduce_glb/reduce_glb.py` 減到約 6k 面，表情形態鍵留在獨立的臉部網格；武器手機版 `models/arms_phone.glb`、`arms_yuuki_phone.glb` 減為一半面數。故事、台詞、支線、物品與生活技能內容為原創補完，依[樓層文件](../../../floors/floor-085/README.md)與[主線](../../../floors/floor-085/story.md)。
+全層 3D 試玩：主城尼德拉特、五段野外、清流石窟與守層 Boss 三頭漩渦，加上商販與生活技能。地形與植被由程式產生；建築、魔物、Boss 與 NPC 是 `models/` 內的 glb，由 `scripts/build_floor_085_*.py`（Blender）產生，各附手機用 `_low`。主角預設桐人，可切換亞絲娜、有紀，沿用第 24 層的 `hero_*.glb` 與 `arms*.glb`（CC BY-SA 4.0）；手機用同一處的 `hero_*_phone.glb`（約 9k 面），桌機的影子用 `hero_*_shade.glb`；武器手機版 `models/arms_phone.glb`、`arms_yuuki_phone.glb` 減為一半面數。故事、台詞、支線、物品與生活技能內容為原創補完，依[樓層文件](../../../floors/floor-085/README.md)與[主線](../../../floors/floor-085/story.md)。
 
 ```sh
 python -m http.server 3000 --bind localhost --directory docs
@@ -55,6 +55,7 @@ python -m http.server 3000 --bind localhost --directory docs
 ## 系統
 
 - **戰鬥**（`combat.js`）：HP／SP、三段連擊、兩個劍技、閃避、格擋與彈開；異常狀態出血、暈眩、緩速、中毒、孢子。魔物攻擊前有地面紅圈預兆。
+- **大招特寫**（`burst.js`，共用 `docs/shared/burst`）：L 鍵劍技出手前停住戰鬥、鏡頭靠近臉、喊出招式名。每位主角第一次播 1.2 秒，之後播 0.5 秒。傷害、SP 與冷卻不變。
 - **Boss 三頭漩渦**（依[戰術頁](../../../floors/floor-085/boss.md)）：九條血條，三個頭輪流咬擊，咬完露出破綻可打。頭可各自破壞並計時重生；右頭破壞期間封印角消失、不放「環廳捲浪」。捲浪不能格擋，要退到外圈高階。戰鬥中有旁白、階段台詞與勝利字幕（`boss-lines.js`）。
 - **對話**：對話框有立繪，表情依每句語氣切換（`portraits/`）。
 - **NPC**：禾青、岑舟、邵衡三位任務 NPC，以及商販、漁夫、孩子三位路人，都是第 85 層專屬模型，有姿勢與表情。路人依章節與早午晚換話，任務 NPC 也有各章閒聊。
