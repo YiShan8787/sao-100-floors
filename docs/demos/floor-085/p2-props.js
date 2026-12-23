@@ -4,7 +4,7 @@
 // 廣場壓邊石（R 23.5 一圈）、紅果藤籃（攤位櫃台）、橡樹斷枝（豐饒林道路旁）。
 // 每件 glb 依子網格各建一個 InstancedMesh；桌機細模、手機 _low。
 import * as T from '../floor-041/three.module.min.js';
-import { GLTFLoader } from '../floor-010/vendor/loaders/GLTFLoader.js';
+import { glb } from './glb.js';
 import { meshH } from './set-pieces.js';
 import { thinProp } from './sight.js';
 import { SLUICE } from './quest.js';
@@ -38,7 +38,7 @@ const place = (x, y, h, ry, s = 1) => new T.Matrix4().compose(new T.Vector3(x, h
 
 export async function buildP2Props(scene, lowSpec, trees, terrain, collider = null) {
   const gy = (x, y) => meshH(terrain, x, y); // 貼地形網格（非解析高度），避免沉進粗格地表
-  const loader = new GLTFLoader();
+  const loader = glb;
   const [collar, flower, root, curb, basket, branch, ledge, leaves, winch, candle, lantern, mlog, jetty, clamp, bsign] = await Promise.all(['pillar-collar', 'bell-lampflower', 'buttress-root', 'plaza-curb', 'berry-basket', 'bounty-branch', 'thin-ledge', 'shroud-leaves', 'sluice-winch', 'hall-candle', 'street-lantern', 'maze-log', 'lake-jetty', 'corridor-lamp', 'bounty-sign'].map((n) => kitOf(loader, n, lowSpec)));
   // 套環：與 cliff.js 外圈列柱同一公式（半徑 34.2、每 45°），坐在柱礎頂（hh+0.8）
   const h9 = node('hall'), hh = heightAt(h9.x, h9.y), cm = [];

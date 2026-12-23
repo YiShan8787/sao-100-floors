@@ -1,7 +1,8 @@
 // 第二階段：載入第 85 層 glb（建築、野外魔物、Boss），擺放、碰撞與簡易遊走 AI。
 // 模型皆由 scripts/build_floor_085_*.py 以 Blender 產生；手機使用 _low 版本。
 import * as T from '../floor-041/three.module.min.js';
-import { GLTFLoader } from '../floor-010/vendor/loaders/GLTFLoader.js';
+import { glb } from './glb.js';
+import { shareTextures } from '../../shared/models/texture-budget.js';
 import { blobShadow } from './kit.js';
 import { NODES, heightAt, rng, routeDist, signedDist, LAKE, walkable , WATER_LEVEL } from './data.js';
 
@@ -14,7 +15,7 @@ export const FOES = ['treefolk', 'mushroom', 'crab'];
 export const FOE_MODEL = { freshcrab: 'crab' }; // R28：鮮蟹借毒蟹模型，另上色
 
 export async function loadModels(lowSpec, onProgress) {
-  const loader = new GLTFLoader(), suf = lowSpec ? '_low' : '';
+  const loader = glb, suf = lowSpec ? '_low' : '';
   const files = [...BUILDINGS.map((b) => `bld_${b}`), ...FOES.map((f) => `foe_${f}`), 'boss_trihead'];
   const out = {};
   let done = 0;
@@ -22,6 +23,7 @@ export async function loadModels(lowSpec, onProgress) {
     out[f] = await loader.loadAsync(`./models/${f}${suf}.glb`);
     onProgress?.(++done, files.length);
   }));
+  shareTextures(BUILDINGS.map((b) => out[`bld_${b}`].scene), (m, slot) => slot); // 八種建築是同一張貼圖
   return out;
 }
 

@@ -1,7 +1,7 @@
 // 第 85 層劇情：NPC、互動點、對話框（下一句／跳過）、選擇、任務追蹤與目標標記、水流機關房的導板與石脊。
 import * as T from '../floor-041/three.module.min.js';
 import { blobShadow, glowTexture } from './kit.js';
-import { GLTFLoader } from '../floor-010/vendor/loaders/GLTFLoader.js';
+import { glb } from './glb.js';
 import { NODES, heightAt } from './data.js';
 import { NPCS, FOLK, SPOTS, STEPS, SLUICE, onRidge } from './quest.js';
 
@@ -9,10 +9,9 @@ const $ = (id) => document.getElementById(id);
 const node = (id) => NODES.find((n) => n.id === id);
 
 // 第 85 層專屬 NPC 模型（models/npc，手機用 _low）：Idle／Walk／Talk 動作，Smile／Worry／Blink 形態鍵
-const loader = new GLTFLoader();
 async function npcFigure(id, def, lowSpec) {
   try {
-    const gl = await loader.loadAsync(`./models/npc/npc_${def.model}${lowSpec ? '_low' : ''}.glb`);
+    const gl = await glb.loadAsync(`./models/npc/npc_${def.model}${lowSpec ? '_low' : ''}.glb`);
     const g = gl.scene, mixer = new T.AnimationMixer(g), acts = {}, morphs = [];
     for (const c of gl.animations) acts[c.name] = mixer.clipAction(c);
     g.traverse((o) => { if (o.userData.visible === false) o.visible = false; if (o.isMesh) { o.castShadow = !lowSpec; if (o.morphTargetDictionary) morphs.push(o); } });

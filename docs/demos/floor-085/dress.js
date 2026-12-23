@@ -1,7 +1,7 @@
 // 第四階段美術：環境套件（models/env/env*.glb＋共用圖集）、地表貼圖混合、樹木 LOD、近景草花、城鎮道具、湖水、石窟頂蓋、天空與遠山。
 // 套件由 scripts/build_floor_085_env.py 產生、scripts/pack_floor_085_env.py 打包；圖集只下載一次，依材質名稱套上。
 import * as T from '../floor-041/three.module.min.js';
-import { GLTFLoader } from '../floor-010/vendor/loaders/GLTFLoader.js';
+import { glb } from './glb.js';
 import { NODES, LAKE, RIDGE, ROUTE, WATER_LEVEL, heightAt, signedDist, routeDist, nearestNode, rng, caveDist, walkable, inDisc } from './data.js';
 import { SPOTS } from './quest.js';
 import { blobField } from './kit.js';
@@ -23,7 +23,7 @@ export async function loadEnv(lowSpec) {
     return t;
   });
   const [gltf, atlas, cards, ...grounds] = await Promise.all([
-    new GLTFLoader().loadAsync(dir + (lowSpec ? 'env_low.glb' : 'env.glb')),
+    glb.loadAsync(dir + (lowSpec ? 'env_low.glb' : 'env.glb')),
     tex(lowSpec ? 'env_512.jpg' : 'env_1024.jpg'), tex(lowSpec ? 'cards_512.png' : 'cards_1024.png'),
     ...['grass', 'dirt', 'flagstone', 'sand', 'rockface'].map((g) => tex(`ground_${g}.jpg`, true, true)),
   ]);

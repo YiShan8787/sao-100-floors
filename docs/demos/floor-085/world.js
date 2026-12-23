@@ -12,7 +12,7 @@ import { CAVE_BOX, buildTerrain, buildRoute, buildMist, buildLanternFlowers } fr
 import { StaticShadows, FarBuildings, FarFolk, FogCull, chunk } from './static-batch.js';
 import { loadEnv, terrainMaterial, worldMaterial, Trees, Grass, buildProps, buildTunnel, buildWater, LampLights, mergeGeos, GRASS_HOLES } from './dress.js';
 import { glowTexture } from './kit.js';
-import { mergeGeometries } from '../floor-010/vendor/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from '../floor-010/vendor/utils/BufferGeometryUtils.js';
 import { buildPlazaDress, buildStreetDress, buildHallDress, buildShroudDress, buildBountyDress, buildGrottoFerns, buildPassageDress, buildGodRays, buildPass12Dress } from './set-pieces.js';
 import { buildTown, buildZones, buildCave } from './places.js';
 import { Hud } from './hud.js';
@@ -39,6 +39,8 @@ import { attachFrame } from './hud-frame.js';
 import { createPace } from './pace.js';
 import { lookOf } from './look.js';
 import { updateSight } from './sight.js';
+import { lightPeople, lightBeast, setPeopleLight } from '../../shared/anime/people-light.js';
+import { createTargetOutline } from '../../shared/outline/target.js';
 import { createDynres, enabled as dynresOn } from '../../shared/dynres/dynres.js';
 import { initialQuality, sampleQuality } from '../../shared/dynres/quality.js';
 import { createFpsMeter } from '../../shared/fps-meter/fps-meter.js';
@@ -348,8 +350,14 @@ if (hero) { const own = fight.pc.skill.bind(fight.pc); fight.pc.skill = (id) => 
 if (hero) for (const [k, run] of [['attack', () => hero.attack()], ['skill', (id) => hero.attack(id)], ['dodge', () => hero.dodge()]]) {
   const own = fight[k].bind(fight); fight[k] = (...a) => { const ok = own(...a); if (ok) run(...a); return ok; };
 }
+// 夜晚與石廳裡人物的臉仍看得清楚，魔物有冷色輪廓（共用 people-light）；主角換人時同樣套用
+for (const f of foes.list) f.g.traverse((o) => { if (o.isMesh) lightBeast(o.material); });
+if (hero) for (const p of hero.party()) hero.loaded(p.id).then((h) => lightPeople(h.holder)).catch(() => {});
 const story = new Story({ scene, quest, hud, collider, state, lowSpec, onTravel: (id) => travel(NODES.find((n) => n.id === id)), fight });
 await story.loadNpcs();
+for (const n of [...Object.values(story.npcs), ...story.folk]) lightPeople(n.g);
+// 目前任務目標的暖色描邊（共用 outline，和第 24 層相同）；只有機關房的導板與拉桿是獨立模型
+const goalGlow = createTargetOutline(T, mergeVertices, { plate: [story.sl.plate], lever: [story.sl.armG] });
 const sfx = new Sfx(music);
 startSound(music, sfx);
 fight.sfx = sfx; story.sfx = sfx;
@@ -812,6 +820,7 @@ function frame() {
   shud?.hp(fight.pc.hp, PLAYER.hp);
   skyset.follow(camera);
   sun.position.set(state.x + SUN_DIR.x * 150, ph + SUN_DIR.y * 150, -state.y + SUN_DIR.z * 150); sun.target.position.set(state.x, ph, -state.y);
+  { const g = story.target(), id = g === QSPOTS.plate ? 'plate' : g === QSPOTS.lever || g === QSPOTS.spyLever ? 'lever' : null; goalGlow.update(id && Math.hypot(state.x - g.x, state.y - g.y) < 40 ? id : null, dt, story.open || hud.open || !!photo?.busy); }
   updateSight(player.position, dt, { indoors: inTunnel || Math.hypot(state.x - NODES[8].x, state.y - NODES[8].y) < 40, on: !photo?.busy });
   moon.position.set(camera.position.x + 240, camera.position.y + 320, camera.position.z - 420); moon.lookAt(camera.position);
   water.userData.uni.uMoon.value.set(240, 320, -420).normalize();
@@ -884,6 +893,7 @@ function frame() {
     }
     for (const l of hallSet.lights) l.intensity = 40 + 110 * w;
     hallGlow.visible = w > 0;
+    setPeopleLight(state.night ? 1 : w);
   }
   { // R29 分區打光與調色：依玩家離各節點距離混合（不加模型、不加燈，桌機走後製、手機只調光強）
     const u = post.comp.uniforms, acc = { sky: [0, 0, 0], tint: [0, 0, 0], sat: 0, vig: 0, con: 0, hemi: 0, sun: 0 }; let tw = 0;

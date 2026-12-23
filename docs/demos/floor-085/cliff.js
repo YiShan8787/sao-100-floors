@@ -1,7 +1,7 @@
 // 第六階段美術：崖壁石窟套件（models/cliff，Blender 產生）——石窟入口峽谷與圓形石廳。
 // 崖壁以 P_port 首尾相接沿曲線排列；同型零件合併為 InstancedMesh（每種材質一次繪製）。手機改用 _low。
 import * as T from '../floor-041/three.module.min.js';
-import { GLTFLoader } from '../floor-010/vendor/loaders/GLTFLoader.js';
+import { glb } from './glb.js';
 import { NODES, heightAt, rng } from './data.js';
 import { Kit } from './kit.js';
 import { mergeMeshes } from './static-batch.js';
@@ -80,7 +80,7 @@ function convert(src, cache) {
 }
 
 export async function loadCliffKit(lowSpec) {
-  const loader = new GLTFLoader(), suf = lowSpec ? '_low' : '', kit = {}, cache = new Map();
+  const loader = glb, suf = lowSpec ? '_low' : '', kit = {}, cache = new Map();
   await Promise.all(PARTS.map(async (p) => {
     const g = await loader.loadAsync(`./models/cliff/${p}${suf}.glb`);
     g.scene.updateMatrixWorld(true);
@@ -141,7 +141,7 @@ function chain(P, path, s0, s1, faceSign, r, { scale = 1.6, types, base, col }) 
 // 擺放來自 grotto-gate-data.js（地形提案版）；同 instanceGroup 合成 InstancedMesh；手機用 _low 並略過 mobile=0 的件。
 // 舊瀑布與水晶保留，改貼新牆面（reanchor）。
 export async function loadGateKit(lowSpec, cache) {
-  const g = await new GLTFLoader().loadAsync(`./models/grotto-gate-kit${lowSpec ? '_low' : ''}.glb`);
+  const g = await glb.loadAsync(`./models/grotto-gate-kit${lowSpec ? '_low' : ''}.glb`);
   const kit = {};
   for (const root of g.scene.children) {
     root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1); root.updateMatrixWorld(true);
