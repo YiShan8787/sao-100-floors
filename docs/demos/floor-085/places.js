@@ -2,7 +2,8 @@
 import * as T from '../floor-041/three.module.min.js';
 import { NODES, ROUTE, heightAt, rng, routeDist } from './data.js';
 import { Kit, G, roofGeo, arch } from './kit.js';
-import { worldMaterial, addCameraCut, GRASS_HOLES } from './dress.js';
+import { worldMaterial, GRASS_HOLES } from './dress.js';
+import { thinWall } from './sight.js';
 import { SPOTS } from './quest.js';
 
 const node = (id) => NODES.find((n) => n.id === id);
@@ -184,7 +185,7 @@ export function buildCave(scene, col, ground) {
   k.add(new T.CylinderGeometry(32, 32, 0.6, 36), '#8a857b', h9.x, hh + 0.1, -h9.y);
   // 外圈高階與十二根灰柱已移除：改由 cliff.js 的崖壁環、水晶柱與金色底座
   k.add(new T.CylinderGeometry(14, 14, 0.4, 32), '#2c7c96', h9.x, hh + 0.45, -h9.y);
-  const mat = ground ? addCameraCut(worldMaterial(ground.rockface, 6, '#ffffff', { vertexColors: true })) : new T.MeshLambertMaterial({ vertexColors: true });
+  const mat = ground ? thinWall(worldMaterial(ground.rockface, 6, '#ffffff', { vertexColors: true })) : new T.MeshLambertMaterial({ vertexColors: true });
   // 目標卡 sluice R6：圓形石室地面中心亮、往石欄壓暗；靠欄濕線與零星水窪；石欄頂面提亮成舞台邊
   { const prev = mat.onBeforeCompile, cx = s8.x.toFixed(2), cz = (-s8.y).toFixed(2), top = (sh + 2.2).toFixed(2), fl = (sh + 0.35).toFixed(2);
     mat.onBeforeCompile = (S, r) => { prev?.call(mat, S, r); if (!S.fragmentShader.includes('vW2')) return;

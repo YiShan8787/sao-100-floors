@@ -3,7 +3,7 @@
 import * as T from '../floor-041/three.module.min.js';
 import { NODES, ROUTE, heightAt, rng, routeDist, nearestNode, caveDist } from './data.js';
 import { mergeGeometries } from '../floor-010/vendor/utils/BufferGeometryUtils.js';
-import { Instancer, nearSpot, mergeGeos, worldMaterial, addCameraCut } from './dress.js';
+import { Instancer, nearSpot, mergeGeos, worldMaterial } from './dress.js';
 import { Kit, G, glowTexture, blobField } from './kit.js';
 
 const node = (id) => NODES.find((n) => n.id === id);

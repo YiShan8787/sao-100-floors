@@ -6,16 +6,19 @@
 import * as T from '../floor-041/three.module.min.js';
 import { GLTFLoader } from '../floor-010/vendor/loaders/GLTFLoader.js';
 import { meshH } from './set-pieces.js';
+import { thinProp } from './sight.js';
 import { SLUICE } from './quest.js';
 import { heightAt, NODES, rng, signedDist, routeDist, LAKE, ROUTE, WATER_LEVEL } from './data.js';
 
 const node = (id) => NODES.find((n) => n.id === id);
 const yawTo = (fx, fy) => Math.atan2(fx, -fy);
 
+const SOLID = /curb|ledge|jetty|collar/; // 腳下踩的與貼在牆柱上的不變透
 async function kitOf(loader, name, lowSpec) {
   const g = await loader.loadAsync(`./models/props/${name}${lowSpec ? '_low' : ''}.glb`);
   g.scene.updateMatrixWorld(true);
   const parts = [];
+  if (!SOLID.test(name)) { const mats = new Set(); g.scene.traverse((o) => { if (o.isMesh) mats.add(o.material); }); mats.forEach(thinProp); }
   g.scene.traverse((o) => { if (o.isMesh && !/^COL_/.test(o.name)) parts.push({ geo: o.geometry, mat: o.material, m: o.matrixWorld.clone() }); });
   return parts;
 }
