@@ -102,14 +102,14 @@ export function addSolid(collider, geometry, matrix, tag, { ry = 0, min = 0.12 }
   if (Math.max(hu, hv) < min) return null;
   return Math.PI * r * r < 4 * hu * hv ? collider.addCircle(x, y, r, tag) : collider.addBox(x, y, hu, hv, ry, tag);
 }
-// 有門洞或彎曲的物件（石門、斷枝）：沿面逐格放小圓，門洞保持暢通
+// 有門洞或彎曲的物件（石門、斷枝）：沿面逐格放小圓，門洞保持暢通；low 是這一格最低的面，鏡頭用來避開頭上的外挑岩面
 export function addShell(collider, geometry, matrix, tag, lo = LOW, hi = HIGH) {
-  const S = 0.3, seen = new Set();
+  const S = 0.3, seen = new Map();
   triangles(geometry, reader(geometry, matrix.elements), (tri) => {
     const g = groundAt((tri[0][0] + tri[1][0] + tri[2][0]) / 3, (tri[0][1] + tri[1][1] + tri[2][1]) / 3), poly = band(tri, g + lo, g + hi);
     for (let k = 1; k + 1 < poly.length; k++) {
-      const [a, b, c] = [poly[0], poly[k], poly[k + 1]], n = Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - a[0], c[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / S) + 1;
-      for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const p = i / n, q = j / n, x = Math.round((a[0] + (b[0] - a[0]) * p + (c[0] - a[0]) * q) / S), y = Math.round((a[1] + (b[1] - a[1]) * p + (c[1] - a[1]) * q) / S), key = x * 65536 + y; if (!seen.has(key)) { seen.add(key); collider.addCircle(x * S, y * S, S / 2, tag); } }
+      const [a, b, c] = [poly[0], poly[k], poly[k + 1]], low = Math.min(a[2], b[2], c[2]), n = Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1]), Math.hypot(c[0] - a[0], c[1] - a[1]), Math.hypot(c[0] - b[0], c[1] - b[1])) / S) + 1;
+      for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) { const p = i / n, q = j / n, x = Math.round((a[0] + (b[0] - a[0]) * p + (c[0] - a[0]) * q) / S), y = Math.round((a[1] + (b[1] - a[1]) * p + (c[1] - a[1]) * q) / S), key = x * 65536 + y; const o = seen.get(key); if (o) o.low = Math.min(o.low, low); else { const c = collider.addCircle(x * S, y * S, S / 2, tag); c.low = low; seen.set(key, c); } }
     }
   });
 }

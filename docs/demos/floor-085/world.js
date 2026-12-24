@@ -827,6 +827,7 @@ function frame() {
     if (d <= 2.5 || meshTop(cx, cy) + 0.8 < ch) break;
   }
   ch = Math.max(ch, meshTop(cx, cy) + 0.8);
+  { const o = collider.over?.hit(cx, cy, 0.3) || collider.over?.hit(state.x, state.y, 0.3); if (o && lift > 0) ch = Math.min(ch, Math.max(ph + 2.2, o.low - 0.35)); } // 頭上有外挑的岩面
   // 岩洞內：鏡頭壓在洞頂下並拉近
   const inTunnel = tunnel.inside(state.x, state.y);
   if (inTunnel) {

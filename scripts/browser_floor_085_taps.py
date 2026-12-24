@@ -87,9 +87,9 @@ def check(page):
 
     # 攻擊途中早按大招：攻擊結束後才進特寫。同一場已播過，所以先清掉紀錄
     stand()
-    ev("__f085.foes.list.forEach(f => { if (f !== foe) return; f.st = 'idle'; f.x += 40; })")
+    ev("__f085.foes.list.forEach(f => { if (f.st === 'dead') return; f.st = 'idle'; f.x += 40; f.hx += 40; })")
     step(260)
-    ev("foe.x -= 40")
+    ev("foe.x -= 40; foe.hx -= 40")  # 其他魔物留在遠處，不讓路過的把主角拖進戰鬥
     stand()
     ev("foe.st = 'chase'")
     tap("attack")

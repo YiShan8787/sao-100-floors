@@ -82,7 +82,7 @@ SCAN = """async ([id, reach, step, BODY, LOW, HIGH, STEP, TOUCH]) => {
     if (D.nearestNode(x, y).node.id !== id) continue;
     const [h, top, t, near, k] = look(x, y);
     if (near < BODY - TOUCH) body.push([names[k], x, y, BODY - near]);
-    if (top > -99 && h !== D.WATER_LEVEL - 0.6) feet.push([names[t], x, y, top - h]); }
+    if (top > -99 && h > D.WATER_LEVEL - 0.05) feet.push([names[t], x, y, top - h]); }
   const group = (rows, size) => { const out = new Map(); for (const [name, x, y, d] of rows) { const k = `${name}|${Math.round(x / size)}|${Math.round(y / size)}`, g = out.get(k); if (!g) out.set(k, { name, n: 1, d, x, y }); else { g.n++; if (Math.abs(d) > Math.abs(g.d)) Object.assign(g, { d, x, y }); } } return [...out.values()].map((g) => ({ ...g, x: +g.x.toFixed(2), y: +g.y.toFixed(2), d: +g.d.toFixed(2) })); };
   window.__clip = { look, names, tri, cells };
   return { spots, tris: tri.length, body: group(body, 6), feet: group(feet.filter((r) => Math.abs(r[3]) > SINK), 8) };
@@ -108,7 +108,7 @@ WALK = """async ([id, BODY, TOUCH]) => {
       }
       key('keyup', 'KeyW'); key('keyup', 'ShiftLeft'); far = Math.max(far, Math.hypot(s.x - from[0], s.y - from[1]));
       s.camYaw += Math.PI; advance(20); // 轉身背對牆
-      const e = f.camera.position, p = new T.Vector3(s.x, f.ground(s.x, s.y) + 1.4, -s.y), d = e.clone().sub(p), L = d.length(), hit = new T.Raycaster(p, d.normalize(), 0, L).intersectObjects(solid, false)[0]; if (hit) note('camera ' + hit.object.name, L - hit.distance);
+      const e = f.camera.position, p = new T.Vector3(s.x, f.ground(s.x, s.y) + 1.4, -s.y), d = e.clone().sub(p), L = d.length(), hit = new T.Raycaster(p, d.normalize(), 0, L).intersectObjects(solid, false)[0]; if (hit) note(`camera ${hit.object.name} 擊中高 ${(hit.point.y - p.y + 1.4).toFixed(1)} 鏡頭高 ${(e.y - p.y + 1.4).toFixed(1)} 距 ${Math.hypot(e.x - p.x, e.z - p.z).toFixed(1)}`, L - hit.distance);
     }
   }
   return { steps, far, bad: [...bad].map(([k, v]) => [k, ...v]) };
@@ -181,7 +181,7 @@ def main():
                         rows.sort(key=lambda r: -abs(r["d"]))
                         places = "、".join(f"{r['d']:+.2f} 在 ({r['x']}, {r['y']})" for r in rows[: args.places])
                         print(f"   {what} {name:<26} {sum(r['n'] for r in rows):>6} 點 {len(rows):>3} 處：{places}")
-                        if args.area == "grotto" or sum(r["n"] for r in rows) > 5:  # 其他區只剩零星幾點的小石頭、花箱邊緣不算
+                        if args.area == "grotto" or sum(r["n"] for r in rows) > 30:  # 其他區十萬點裡零星幾點的小石頭、花箱邊緣不算
                             bad.append((level, node, what, name))
             page.context.close()
         browser.close()

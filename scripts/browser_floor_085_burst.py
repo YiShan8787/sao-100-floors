@@ -1,6 +1,7 @@
 """主角大招特寫的瀏覽器檢查：介面淡出且不能按、招式名在畫面下緣四分之一、同一場再放不停戰鬥。
 用法：python scripts/browser_floor_085_burst.py [--shots 資料夾]"""
 import argparse
+import time
 from functools import partial
 from pathlib import Path
 from threading import Thread
@@ -24,6 +25,7 @@ def check(page, name, hero, shots):
     page.evaluate("__f085.foes.list[0].st='chase'")  # 算在戰鬥中；牠離得很遠，下一幀會自己放棄
     page.evaluate("__f085.fight.skill('leap')")
     page.clock.run_for(620)
+    time.sleep(.4)  # 介面淡出是 CSS 過場，照真實時間走，不受假時鐘控制
     look = page.evaluate(LOOK)
     shot("cut")
     assert look["phase"].startswith("cut"), look
