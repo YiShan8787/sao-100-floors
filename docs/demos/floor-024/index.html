@@ -258,10 +258,12 @@ body:has(#menu[open])>:not(canvas):not(#menu){visibility:hidden}
   }
 }
 </script>
-<script type="module">
-  // Quick taps never zoom the page on an iPhone; the second one still clicks.
-  import { stopZoom } from '../../shared/phone/zoom.js';
-  stopZoom();
+<script>
+// iOS Safari ignores user-scalable=no: block pinch and double-tap zoom so rapid attack taps never zoom the page.
+for (const type of ["gesturestart","gesturechange"]) document.addEventListener(type, e => e.preventDefault(), {passive:false});
+let lastTouch = 0;
+// Only the combat pad (pointerdown buttons): elsewhere a quick second tap must still click.
+document.addEventListener("touchend", e => { if (!e.target.closest?.("[data-act]")) return; const now = e.timeStamp; if (now - lastTouch < 350) e.preventDefault(); lastTouch = now; }, {passive:false});
 </script>
 <script type="module">
   import { shouldPlayLogin, markLoginPlayed } from './login-gate.js';
