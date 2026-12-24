@@ -17,6 +17,21 @@ test('the area: edges belong to it, the sector turns with facing and works acros
   }
 });
 
+test('a point on either side line of a sector counts the same', () => {
+  for (const facing of [0, .7, Math.PI / 2, Math.PI, -Math.PI, 5]) for (const halfAngle of [.3, Math.PI / 4, Math.PI / 2, 2.4]) for (const side of [-1, 1])
+    assert.ok(covers({ x: 0, z: 0, radius: 3, facing, halfAngle }, Math.sin(facing + side * halfAngle), Math.cos(facing + side * halfAngle)), `${facing} ${halfAngle} ${side}`);
+  const half = { x: 0, z: 0, radius: 3, facing: Math.PI, halfAngle: Math.PI / 2 };
+  assert.ok(covers(half, 1, 0) && covers(half, -1, 0));
+});
+
+test('a ray for picking never hits the mark, shown or hidden', () => {
+  const scene = new T170.Scene(), warn = createGroundWarn({ THREE: T170, scene }), ray = new T170.Raycaster(new T170.Vector3(0, 5, 0), new T170.Vector3(0, -1, 0));
+  warn.show({ x: 0, z: 0, radius: 3 }); scene.updateMatrixWorld(true);
+  assert.equal(ray.intersectObjects(scene.children, true).length, 0);
+  warn.hide();
+  assert.equal(ray.intersectObjects(scene.children, true).length, 0);
+});
+
 for (const [name, THREE] of [['r170 (floor 41, 85)', T170], [`r${T061.REVISION} (floor 61)`, T061]]) {
   test(`what is drawn is the area: ${name}`, () => {
     const scene = new THREE.Scene(), warn = createGroundWarn({ THREE, scene });

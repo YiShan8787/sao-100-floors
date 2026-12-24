@@ -37,6 +37,8 @@ warn.dispose();
 
 圖形的外緣就是 `radius` 與 `halfAngle`，沒有另外放大。判定時若加上角色體型或緩衝距離，傳入的 `radius` 也要加，否則玩家站在圈外仍會受傷。只做判定、不需要畫面時，可從 `ground-warn-core.js` 匯入 `covers(area, x, z)`。
 
+預警圈不會被射線打到，樓層用整個場景做點選時不必另外排除。
+
 ## 限制
 
 預警是一片水平面，不會貼合斜坡。坡地可調高 `lift` 或用 `overGround`。

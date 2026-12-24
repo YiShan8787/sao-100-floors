@@ -53,6 +53,7 @@ export function createGroundWarn({ THREE, scene, color = DEFAULT_COLOR, lift = .
   mesh.name = 'ground-warn';
   mesh.renderOrder = 2;
   mesh.visible = false;
+  mesh.raycast = () => {};   // 只是標示，樓層用整個場景做點選時不會點到它
   scene.add(mesh);
   let area = null, ending = null, age = 0, gone = false;
 

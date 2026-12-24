@@ -6,7 +6,9 @@ export const SUPPORTED_MODULE_API = [1];
 
 // 可以由樓層開關的共用系統；名稱就是 docs/shared/ 底下的目錄名。
 // 列入的原則：主程式可以代替樓層掛載，而且不需要碰樓層的鏡頭和繪圖。
-// docs/shared/ 的每個目錄都要在這份清單或下面的不列名單裡。
+// docs/shared/ 的每個目錄最好都分到這份清單或下面的不列名單。
+// 還沒分類的新目錄，主程式不會掛載它（只有這份清單裡的名稱才會被掛載，效果等同列進不列名單），
+// 直到有人把它分類；測試遇到沒分類的目錄預設只提醒，設環境變數 SHELL_STRICT_SHARED_DIRS=1 才會失敗。
 export const SHARED_SYSTEMS = ['quest-log', 'exploration', 'interact', 'stats', 'status', 'shop',
   'forge', 'stall', 'life-skills', 'puzzles', 'minigames', 'audio', 'travel', 'burst'];
 
@@ -17,18 +19,18 @@ export const NOT_MOUNTED = {
   avatar: '會畫 3D',
   models: '會畫 3D',
   outline: '會畫 3D（角色描邊）',
+  anime: '會畫 3D（動漫光影材質）',
   'sword-trail': '會畫 3D（劍光）',
   'town-life': '會畫 3D（城鎮人群）',
   water: '會畫 3D（水面材質）',
   'ground-warn': '會畫 3D（地面攻擊預警）',
-  anime: '會畫 3D（角色動漫光影材質）',
-  phone: '手機轉向、防放大與聲音的修正，由樓層在自己的頁面套用',
   'group-photo': '會畫 3D（合照：同伴進場、鏡頭推近）',
   'fps-meter': '測試用的幀率顯示，要樓層在自己的畫面迴圈裡每一幀呼叫，由樓層決定要不要載入',
   'status-hud': '狀態顯示（血條、怪物名牌、傷害數字等）要樓層提供戰鬥和怪物的資料，由樓層決定要不要載入',
   feel: '只算鏡頭偏移量，由樓層套用到自己的鏡頭',
   camera: '鏡頭碰撞，由樓層套用到自己的鏡頭',
   dynres: '動態解析度，由樓層套用到自己的繪圖',
+  phone: '手機轉向、連點放大和聲音的處理；這一版主程式沒有代掛，由樓層自己決定要不要載入',
   shell: '主程式本身',
   'aincrad-ui': '主程式直接使用（系統選單的外框和設定頁）；選單不算在開關裡',
   'aincrad-hud': '主程式直接使用',
