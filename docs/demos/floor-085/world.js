@@ -8,7 +8,7 @@ import { createWallet, createVendorShop, createTutorialLock, ShopUI } from './sh
 import { Life } from './life.js';
 import * as T from '../floor-041/three.module.min.js';
 import { NODES, ZONE_RADIUS, heightAt, nearestNode, walkable, WATER_LEVEL, LAKE, signedDist } from './data.js';
-import { CAVE_BOX, canClimb, groundAt, solidify } from './ground.js';
+import { CAVE_BOX, HALL, canClimb, groundAt, solidify } from './ground.js';
 import { buildTerrain, buildRoute, buildMist, buildLanternFlowers } from './nature.js';
 import { StaticShadows, FarBuildings, FarFolk, FogCull, chunk } from './static-batch.js';
 import { loadEnv, terrainMaterial, worldMaterial, Trees, Grass, buildProps, buildTunnel, buildWater, LampLights, mergeGeos, GRASS_HOLES } from './dress.js';
@@ -18,7 +18,7 @@ import { buildPlazaDress, buildStreetDress, buildHallDress, buildShroudDress, bu
 import { buildTown, buildZones, buildCave } from './places.js';
 import { Hud } from './hud.js';
 import { Collider } from './collide.js';
-import { Kit, blobShadow } from './kit.js';
+import { Kit, LIFT, blobShadow, hallDisc, onFloor } from './kit.js';
 import { loadModels, placeBuildings, Foes, Boss } from './models.js';
 import { Quest, SLUICE, INN_PRICE, SPOTS as QSPOTS, minimapPois } from './quest.js';
 import { Sfx, stepSurface } from './sfx.js';
@@ -235,10 +235,10 @@ const hallFog = new T.Color('#0b1c20');
 const hallGlow = new T.Group(); hallGlow.name = 'hall-glow'; hallGlow.visible = false; scene.add(hallGlow);
 {
   const h9 = NODES[8], hh = heightAt(h9.x, h9.y), gt = glowTexture(), gs = [];
-  const pool = new T.Mesh(new T.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: gt, color: new T.Color('#bfe8ff').multiplyScalar(0.55), transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
-  pool.position.set(h9.x, hh + 0.78, -h9.y); pool.renderOrder = 2; hallGlow.add(pool);
-  for (const p of hallCliffs.crystalPts) { const g = new T.PlaneGeometry(6, 6).rotateX(-Math.PI / 2); g.translate(p.x, hh + 0.5, p.z); gs.push(g); }
-  if (gs.length) { const cg = new T.Mesh(mergeGeometries(gs), new T.MeshBasicMaterial({ map: gt, color: new T.Color('#5fffe0').multiplyScalar(0.4), transparent: true, depthWrite: false, blending: T.AdditiveBlending })); cg.renderOrder = 2; hallGlow.add(cg); }
+  const pool = new T.Mesh(hallDisc(20), onFloor(new T.MeshBasicMaterial({ map: gt, color: new T.Color('#bfe8ff').multiplyScalar(0.55), transparent: true, blending: T.AdditiveBlending })));
+  pool.position.set(h9.x, hh, -h9.y); pool.renderOrder = 2; pool.name = 'hall-pool'; hallGlow.add(pool);
+  for (const p of hallCliffs.crystalPts) { const g = new T.PlaneGeometry(6, 6).rotateX(-Math.PI / 2); g.translate(p.x, hh + HALL.outer + LIFT, p.z); gs.push(g); }
+  if (gs.length) { const cg = new T.Mesh(mergeGeometries(gs), onFloor(new T.MeshBasicMaterial({ map: gt, color: new T.Color('#5fffe0').multiplyScalar(0.4), transparent: true, blending: T.AdditiveBlending }))); cg.renderOrder = 2; hallGlow.add(cg); }
   const fm = new T.SpriteMaterial({ map: gt, color: '#1d3a40', transparent: true, opacity: 0.5, depthWrite: false });
   for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.3, sp = new T.Sprite(fm); sp.position.set(h9.x + Math.cos(a) * 36, hh + 5, -(h9.y + Math.sin(a) * 36)); sp.scale.set(22, 12, 1); hallGlow.add(sp); }
 }

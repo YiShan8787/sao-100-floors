@@ -136,6 +136,18 @@ REACH = """async () => {
   return { count, lost, stuck, where, pit, pits: pits.slice(0, 8), colliders: f.collider.count, build: f.perf().buildMs };
 }"""
 
+# 圓廳地面的光紋、漩渦、預兆圈與捲浪要鋪在鞋底下：每個頂點離地不超過 5 公分，而且有深度測試
+MARKS = """async () => {
+  const f = __f085, T = await import('/demos/floor-041/three.module.min.js'), D = await import('/demos/floor-085/data.js'), n = D.NODES.find((q) => q.id === 'hall'), F = f.fight, high = {}, v = new T.Vector3(); let count = 0;
+  f.travel('hall'); advance(20);
+  const check = (name, o) => { f.scene.updateMatrixWorld(true); o.traverse((m) => { if (!m.isMesh) return; if (!m.material.depthTest) high[name] = 'depthTest'; const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); const r = Math.hypot(v.x - n.x, -v.z - n.y); if (r > 31.5 || Math.abs(r - 14.02) < 0.9) continue; count++; const d = v.y - f.ground(v.x, -v.z); if (d < 0 || d > 0.05) high[name] = d; } }); };
+  for (const k of ['hall-glyph', 'hall-pool', 'whirlpool']) check(k, f.scene.getObjectByName(k));
+  for (const r of [8, 12, 14.5, 17, 24, 29]) { F.bossEvent({ type: 'telegraph', head: 'L', tele: 1, target: { x: n.x + r, y: n.y } }); advance(30); check(`bite ${r}`, F.biteRings.L.g); F.bossEvent({ type: 'impact', head: 'L', target: { x: n.x + 60, y: n.y } }); }
+  F.waveT = 0; F.waveG.visible = true; for (let i = 0; i < 8; i++) { advance(20); check('wave', F.waveG); } F.waveG.visible = false;
+  return { count, high };
+}"""
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -173,6 +185,11 @@ def main():
                     assert walk["far"] > 5, walk
                     if walk["bad"]:
                         bad.append((level, node, "walk", walk["bad"]))
+                if node == "hall" and args.root == str(ROOT):
+                    marks = page.evaluate(MARKS)
+                    print(f"   地面標示 {marks['count']} 個頂點：{marks['high'] or '都在鞋底下'}", flush=True)
+                    if marks["high"] or marks["count"] < 500:
+                        bad.append((level, node, "marks", marks))
                 for what in ("body", "feet"):
                     kinds = {}
                     for r in got[what]:

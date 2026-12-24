@@ -33,7 +33,8 @@ export function terrainAt(x, y, low = !!globalThis.__f085LowSpec) {
 // 圓形地坪：rings 為 [半徑, 高度]，由內而外。廣場三層台階（set-pieces.js）、機關房地坪（places.js）、圓廳中央池與地坪、兩階低台（places.js、set-pieces.js）；
 // 改那邊的高度要改這裡，browser_floor_085_clip.py 會比對
 const node = (id) => NODES.find((n) => n.id === id), laid = (id, rings) => { const n = node(id), h = heightAt(n.x, n.y); return { x: n.x, y: n.y, rings: rings.map(([r, t]) => [r, h + t]), r: rings[rings.length - 1][0] }; };
-const discs = [{ x: 0, y: 0, rings: [[9.5, 0.96], [16, 0.84], [23.9, 0.72]], r: 23.9 }, laid('sluice', [[20, 0.35]]), laid('hall', [[14.02, 0.65], [31.6, 0.42], [33.6, 0.4], [35.4, 0.1]])];
+export const HALL = { step: 14.02, inner: 0.65, outer: 0.42 }; // 圓廳中央池與地坪；地面光紋與捲浪也照這兩個高度鋪
+const discs = [{ x: 0, y: 0, rings: [[9.5, 0.96], [16, 0.84], [23.9, 0.72]], r: 23.9 }, laid('sluice', [[20, 0.35]]), laid('hall', [[HALL.step, HALL.inner], [31.6, HALL.outer], [33.6, 0.4], [35.4, 0.1]])];
 const decks = [], treads = new Map(), CELL = 16; // 踏面依 16 公尺格登記
 // 平板（橋面）：中心、局部 x 與 z 半寬、three.js 的 y 軸轉角
 export const layDeck = (x, y, h, hx, hz, ry) => decks.push({ x, y, h, hx, hz, c: Math.cos(ry), s: Math.sin(ry) });
@@ -72,6 +73,8 @@ export function floorAt(x, y) {
 }
 // 角色站的高度；淺灘涉水不沉到湖底。只限湖邊：離湖的低地比水面還低，在那裡墊高會整個人浮在半空
 export const groundAt = (x, y) => { const h = floorAt(x, y); return h < WATER_LEVEL - 0.6 && signedDist(x, y, LAKE) < 4 ? WATER_LEVEL - 0.6 : h; };
+// 地面標示（攻擊預兆圈）鋪在哪個高度：貼著地面，淺灘則浮在水面
+export const markAt = (x, y) => { const h = groundAt(x, y); return h < WATER_LEVEL && signedDist(x, y, LAKE) < 4 ? WATER_LEVEL : h; };
 
 // 陡坡當成岩壁：地形每公尺高低差超過 STEEP 就上不去也不往下跳，身體也不貼進坡腳；來回規則相同，走得到的地方都走得回來。
 // 已經站在坡上的人（傳送、被擊退）可以往下走

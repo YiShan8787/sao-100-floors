@@ -1,7 +1,8 @@
 // 尼德拉特城鎮、五個野外區地標、石窟入口與兩個佔位房間（簡化幾何，同材質合併）
 import * as T from '../floor-041/three.module.min.js';
 import { NODES, ROUTE, heightAt, rng, routeDist } from './data.js';
-import { Kit, G, roofGeo, arch } from './kit.js';
+import { Kit, G, LIFT, onFloor, roofGeo, arch } from './kit.js';
+import { HALL } from './ground.js';
 import { worldMaterial, GRASS_HOLES } from './dress.js';
 import { thinWall } from './sight.js';
 import { SPOTS } from './quest.js';
@@ -235,11 +236,11 @@ vec3 sluiceK = vec3(1.0), sluiceAdd = vec3(0.0);
   const lamps = glow.mesh(new T.MeshBasicMaterial({ vertexColors: true }));
   const swirl = new T.Group();
   for (let i = 0; i < 4; i++) {
-    const t = new T.Mesh(new T.TorusGeometry(3 + i * 2.6, 0.18, 4, 40, Math.PI * 1.4), new T.MeshBasicMaterial({ color: i % 2 ? '#bff2ff' : '#7fd6ee', transparent: true, opacity: 0.75 }));
-    t.rotation.x = -Math.PI / 2; t.rotation.z = i * 1.3;
+    const t = new T.Mesh(new T.RingGeometry(2.82 + i * 2.6, 3.18 + i * 2.6, 40, 1, 0, Math.PI * 1.4), onFloor(new T.MeshBasicMaterial({ color: i % 2 ? '#bff2ff' : '#7fd6ee', transparent: true, opacity: 0.75 })));
+    t.rotation.x = -Math.PI / 2; t.rotation.z = i * 1.3; t.renderOrder = 4; // 畫在盤身陰影之後
     swirl.add(t);
   }
-  swirl.position.set(h9.x, hh + 0.75, -h9.y);
+  swirl.position.set(h9.x, hh + HALL.inner + LIFT, -h9.y);
   swirl.name = 'whirlpool';
   scene.add(cave, lamps, swirl);
   return { swirl };

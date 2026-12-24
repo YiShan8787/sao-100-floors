@@ -4,7 +4,8 @@ import * as T from '../floor-041/three.module.min.js';
 import { NODES, ROUTE, heightAt, rng, routeDist, nearestNode, caveDist } from './data.js';
 import { mergeGeometries } from '../floor-010/vendor/utils/BufferGeometryUtils.js';
 import { Instancer, nearSpot, mergeGeos, worldMaterial } from './dress.js';
-import { Kit, G, glowTexture, blobField } from './kit.js';
+import { Kit, G, LIFT, glowTexture, blobField, hallDisc, onFloor } from './kit.js';
+import { HALL } from './ground.js';
 
 const node = (id) => NODES.find((n) => n.id === id);
 const yawTo = (fx, fy) => Math.atan2(fx, -fy);
@@ -260,7 +261,7 @@ export function buildHallDress(scene, env, lowSpec, collider) {
     for (let i = 0; i < 24; i++) { x.save(); x.rotate((i / 24) * 6.283); x.translate(0, -300); x.lineWidth = 3; x.beginPath(); x.moveTo(-12, 14); x.lineTo(0, -16); x.lineTo(12, 14); x.moveTo(-8, 2); x.lineTo(8, 2); x.stroke(); x.restore(); }
     for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.283 - Math.PI / 2; x.lineWidth = 4; x.beginPath(); x.moveTo(Math.cos(a) * 150, Math.sin(a) * 150); x.lineTo(Math.cos(a) * 500, Math.sin(a) * 500); x.stroke(); }
   }, false);
-  const ring = new T.Mesh(new T.PlaneGeometry(44, 44).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: glyph, color: new T.Color('#3fe6ff').multiplyScalar(2.2), transparent: true, opacity: 0.75, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
+  const ring = new T.Mesh(hallDisc(22), onFloor(new T.MeshBasicMaterial({ map: glyph, color: new T.Color('#3fe6ff').multiplyScalar(2.2), transparent: true, opacity: 0.75, blending: T.AdditiveBlending, toneMapped: false })));
   // 外圈兩階低台（向外下降）與金色嵌環
   const tk = new Kit();
   tk.add(new T.CylinderGeometry(33.6, 33.6, 0.5, 72), '#d9d4c8', h9.x, hh + 0.15, -h9.y);
@@ -268,13 +269,13 @@ export function buildHallDress(scene, env, lowSpec, collider) {
   const tiers = tk.mesh(worldMaterial(env.ground.flagstone, 2.2, '#8a959a', { vertexColors: true }));
   tiers.name = 'hall-tiers'; tiers.receiveShadow = true;
   const gk = new Kit();
-  for (const [r0, w] of [[30.2, 0.14], [24.2, 0.1], [17.2, 0.09]]) gk.add(new T.RingGeometry(r0, r0 + w, 96).rotateX(-Math.PI / 2), '#8c7a52', h9.x, hh + 0.45, -h9.y);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; gk.add(new T.PlaneGeometry(0.08, 13).rotateX(-Math.PI / 2).rotateY(-a + Math.PI / 2), '#7d6c48', h9.x + Math.cos(a) * 23.7, hh + 0.45, -(h9.y + Math.sin(a) * 23.7)); }
+  for (const [r0, w] of [[30.2, 0.14], [24.2, 0.1], [17.2, 0.09]]) gk.add(new T.RingGeometry(r0, r0 + w, 96).rotateX(-Math.PI / 2), '#8c7a52', h9.x, hh + 0.43, -h9.y);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; gk.add(new T.PlaneGeometry(0.08, 13).rotateX(-Math.PI / 2).rotateY(-a + Math.PI / 2), '#7d6c48', h9.x + Math.cos(a) * 23.7, hh + 0.43, -(h9.y + Math.sin(a) * 23.7)); }
   const inlay = gk.mesh(new T.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: '#c8b890', emissive: '#000000', polygonOffset: true, polygonOffsetFactor: -2 }));
   inlay.name = 'hall-inlay'; scene.add(tiers, inlay); out.push(tiers, inlay);
-  ring.position.set(h9.x, hh + 0.7, -h9.y); ring.name = 'hall-glyph'; ring.renderOrder = 2;
+  ring.position.set(h9.x, hh, -h9.y); ring.name = 'hall-glyph'; ring.renderOrder = 2;
   { const st = canvasTex(128, 128, (x, w, h) => { const g = x.createRadialGradient(64, 64, 2, 64, 64, 64); g.addColorStop(0, '#1c1c1c'); g.addColorStop(0.55, '#3a3a3a'); g.addColorStop(0.8, '#9a9a9a'); g.addColorStop(1, '#ffffff'); x.fillStyle = g; x.fillRect(0, 0, w, h); }); // R19：盤身陰影改乘法混合（光照後壓暗），衰減收緊在身下
-    const sh = new T.Mesh(new T.CircleGeometry(12, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: st, transparent: true, blending: T.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, fog: false })); sh.position.set(h9.x + 1.5, hh + 0.72, -(h9.y - 3)); sh.renderOrder = 3; sh.name = 'hall-coil-shadow'; scene.add(sh); out.push(sh); }
+    const sh = new T.Mesh(new T.CircleGeometry(12, 40).rotateX(-Math.PI / 2), onFloor(new T.MeshBasicMaterial({ map: st, transparent: true, blending: T.MultiplyBlending, premultipliedAlpha: true, fog: false }))); sh.position.set(h9.x + 1.5, hh + HALL.inner + LIFT, -(h9.y - 3)); sh.renderOrder = 3; sh.name = 'hall-coil-shadow'; scene.add(sh); out.push(sh); }
   // 旗幟：深藍底、金邊、水晶紋
   const bt = canvasTex(128, 320, (x, w, h) => {
     const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b2c4e'); g.addColorStop(1, '#0f1a30'); x.fillStyle = g;
