@@ -1,6 +1,6 @@
 """第 85 層早按補出：在手機直立與橫放點真正的按鈕，以固定步長（每秒 60 步）播放。
 python scripts/browser_floor_085_taps.py [--heroes kirito,asuna,yuuki]
-檢查：每 0.5 秒點一次攻擊，12 下都出招；特寫、換人、重生、開選單或對話後不補出；補出的翻滾往當時推的方向；特寫中不能翻滾，結束後馬上可以。"""
+檢查：每 0.5 秒點一次攻擊，12 下都出招；特寫、換人、重生、開選單、對話或合照後不補出；補出的翻滾往當時推的方向；特寫中不能翻滾，結束後馬上可以。"""
 import argparse
 from functools import partial
 from threading import Thread
@@ -18,6 +18,8 @@ WATCH = """() => {
   window.foe = f.foes.list.find((q) => q.kind === 'freshcrab' && q.st !== 'dead');
   // 站在魔物旁，戰鬥鈕才會出現；牠打不死主角
   window.stand = () => { f.fight.early.drop(); advance(60); f.place(foe.x, foe.y - 5, 0); f.state.camYaw = 0; Object.assign(pc, { hp: 1e6, sp: 100, busy: 0, status: {} }); Object.assign(pc.cd, { dodge: 0, arc: 0, leap: 0 }); f.fight.swing = f.fight.dash = null; foe.hp = foe.max = 1e6; advance(20); pc.status = {}; done.length = 0; };
+  // 魔物都移開，才能合照
+  window.away = (d) => f.foes.list.forEach((q) => { if (q.st === 'dead') return; q.st = 'idle'; q.x += d; });
 }"""
 
 
@@ -99,18 +101,28 @@ def check(page):
     step(100)
     assert late == "skill" and cut and did() == ["attack", "skill"], (late, cut)
 
-    # 換人、重生、選單、對話
+    # 對照：只移開魔物、不合照時，早按的動作照樣補出
+    early()
+    ev("away(60)")
+    step(20)
+    assert did() == ["dodge"], "移開魔物就不補了，合照的檢查不成立"
+    ev("away(-60)")
+
+    # 換人、重生、選單、對話、合照
     start = {
         "換人": "__f085.switchHero(0)",
         "重生": "(() => { const p = __f085.fight.pc; p.hp = 0; p.dead = true; })()",
         "選單": "__f085.journal.toggle(true)",
         "地圖": "__f085.hud.toggleMap(true)",
         "對話": "__f085.story.open = true",
+        "合照": "away(60); __f085.photo.open()",
     }
-    end = {"選單": "__f085.journal.toggle(false)", "地圖": "__f085.hud.toggleMap(false)", "對話": "__f085.story.open = false"}
+    end = {"選單": "__f085.journal.toggle(false)", "地圖": "__f085.hud.toggleMap(false)", "對話": "__f085.story.open = false", "合照": "__f085.photo.close()"}
     for what, run in start.items():
         early()
         ev(f"() => {{ {run}; }}")
+        if what == "合照":
+            assert ev("__f085.photo.busy"), "沒有進入合照"
         step(1)
         assert held() is None, f"{what}後還留著早按的動作"
         step(200)
@@ -120,6 +132,7 @@ def check(page):
         page.wait_for_timeout(1500 if what == "換人" else 50)
         step(60)
         assert not did(), f"{what}結束後補出"
+    page.wait_for_function("(advance(10), !__f085.photo.busy)")
 
 
 def main():
