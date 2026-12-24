@@ -6,7 +6,7 @@
 
 The limits are those of Floor 24 and are never raised. Each screen is measured in eight headings with the game's own camera: on the start
 screen, in the middle of the hall, by the wall, in the fight in both phases with a mark on the floor and sparks in the air, while the boss
-throws his axe and shield away, and when somebody bursts into shards. Then every effect is played, and none may cover the picture.
+throws his axe and shield away (in the hall and by the wall), and when somebody bursts into shards. Then every effect is played, and none may cover the picture.
 """
 import argparse
 import base64
@@ -75,7 +75,7 @@ SETUP = """() => {
   window.frame = () => { parts = {}; info.reset(); G.composer.render(); const out = {triangles:info.render.triangles, draws:info.render.calls, parts}; parts = null; return out; };
   const go = (n, dt = 1/60) => { for (let i = 0; i < n; i++) { G.elapsedFight += dt; G.hitstopTimer = 0;
     G._updatePlayer(dt); G._updateAlly(dt); G._updateBoss(dt); G.lightTrace.update(dt, G.player); G._updateVfx(dt, G.elapsedFight); G._updateCamera(dt, G.elapsedFight); } };
-  window.VIEWS = ['start', 'centre', 'wall', 'fight 1', 'fight 2', 'phase change', 'shards'];
+  window.VIEWS = ['start', 'centre', 'wall', 'fight 1', 'fight 2', 'phase change', 'phase change by the wall', 'shards'];
   window.view = (where, i) => {
     const a = i * Math.PI / 4, s = Math.sin(a), c = Math.cos(a), P = G.player, B = G.boss;
     G.sparks.forEach(o => { o.life = 0; }); if (G.trailPoints) { G.trailPoints.length = 0; G._updateTrailMesh(); } G._updateVfx(0, 0); G.elapsedFight = 1; G.lightTrace.clear(); G.trail?.clear();
@@ -83,7 +83,7 @@ SETUP = """() => {
       Object.assign(P, {x:0, z:7.4, yaw:Math.PI}); Object.assign(B, {x:0, z:-5.4, yaw:0}); G._hideTelegraph();
       for (const [r, e] of [[G.playerRig, P], [G.bossRig, B]]) { r.root.position.set(e.x, 0, e.z); r.root.rotation.y = e.yaw; }
       G.state = 'menu'; G.still = false; G._updateCamera(0, a / .14); G.still = true; G.state = 'playing'; return; }
-    const phase = where === 'fight 2' || where === 'shards' ? 2 : 1, far = where === 'wall' ? 19 : where === 'centre' ? 0 : 9, apart = where === 'centre' ? 7 : 4;
+    const phase = where === 'fight 2' || where === 'shards' ? 2 : 1, far = where.endsWith('wall') ? 19 : where === 'centre' ? 0 : 9, apart = where === 'centre' ? 7 : 4;
     G.bossRig.axeGroup.visible = G.bossRig.shield.visible = phase === 1; G.bossRig.nodachiGroup.visible = phase === 2;
     // The hero stands at the spot and looks along the heading, the boss in front of him.
     Object.assign(P, {x:-s * far, z:-c * far, yaw:a, action:'idle', invuln:99, hp:1000, timer:0});
@@ -91,7 +91,7 @@ SETUP = """() => {
     Object.assign(G.ally, {x:P.x + c * 2.6, z:P.z - s * 2.6, aggroTimer:0, attackCd:1e9});
     G.thrownProps.forEach(o => { o.life = 0; }); G.shatterShards.forEach(o => { o.life = 0; }); G.portalGroup.visible = where === 'shards';
     G.duelCam.reset(); go(45);
-    if (where === 'phase change') { G._triggerPhase2(); go(6); }
+    if (where.startsWith('phase change')) { G._triggerPhase2(); go(6); }
     if (where === 'shards') { G._spawnPolygonShatter(P.x, P.z); go(6); }
     if (where.startsWith('fight')) { Object.assign(B, {state:'windup', attackType:phase === 2 ? 'slam' : 'cleave', timer:.6, hitApplied:false});
       Object.assign(P, {action:'attack', timer:.34, hitApplied:true}); go(9);
