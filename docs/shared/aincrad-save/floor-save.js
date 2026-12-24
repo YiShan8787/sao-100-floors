@@ -97,7 +97,8 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
       elsewhere,
       // What the menu shows: when it was saved, and whether the stored text was left alone.
       info:() => ({savedAt,damaged,moved,keys:Object.keys(data).length,version}),
-      exportText:() => JSON.stringify(snapshot()),
+      // `unsaved`: changes that could not be written, carried along so that the player can take them away.
+      exportText:(unsaved = {}) => JSON.stringify({...snapshot(),data:{...data,...unsaved}}),
       // Replaces everything by a text from exportText(). Nothing changes when the text is wrong.
       importText(text) {
         let parsed;
@@ -158,7 +159,8 @@ export function bufferSave(save, {hold = () => false, always = [], onProblem = (
     // Call it when the storage changed under another tab.
     check() { if (!closed && trouble !== 'tab' && save.elsewhere()) report('tab','另一個分頁已保存較新的進度'); },
     info:() => ({...save.info(),trouble,waiting:some(ready) || some(held)}),
-    exportText() { flush(); return save.exportText(); },
+    // What could not be saved is in the text all the same; what waits for the end of a boss fight is not.
+    exportText() { flush(); return save.exportText(ready); },
     // After a good import or reset this page writes nothing more: load it again.
     importText:text => done(save.importText(text)),
     reset() { try { save.reset(); } catch (error) { return {ok:false,reason:error?.message ?? ''}; } return done({ok:true}); }

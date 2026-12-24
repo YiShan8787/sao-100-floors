@@ -220,7 +220,7 @@ const store = bufferSave(await file.openSave(), { hold: () => bossFight, onProbl
 - `oneTab`：別的分頁存過之後，這個分頁停止寫入，不會蓋掉較新的進度。
 - `bufferSave` 的介面同 `getItem`／`setItem`，不丟例外；同時變動的項目一次寫入。`hold()` 為真時（例如 Boss 戰）先不寫。離開頁面時請呼叫 `flush()`。
 - `onProblem` 的代碼：`blocked` 瀏覽器不允許、`full` 空間不足（會自動再試）、`damaged` 存檔毀損、`tab` 另一個分頁較新。
-- 存檔讀不到時的做法與上面的暫存模式相同：這次遊玩只放在記憶體，不寫入、不動原檔，玩家可以匯出帶走。提示文字共用 `notices.js` 的 `TEMP_NOTICE`、`STORAGE_NOTICE`。
+- 存檔讀不到時的做法與上面的暫存模式相同：這次遊玩只放在記憶體，不寫入、不動原檔，玩家可以匯出帶走。四種情況下 `exportText()` 都包含還沒存進去的最新進度，只有 `hold()` 期間的變動不算。提示文字共用 `notices.js` 的 `TEMP_NOTICE`、`STORAGE_NOTICE`。
 
 ## 測試
 
