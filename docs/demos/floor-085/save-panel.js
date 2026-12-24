@@ -21,11 +21,11 @@ export class SavePanel {
       return;
     }
     this.text = text;
-    // 另一個分頁在這之後存過：先說清楚會蓋掉什麼，再問一次
-    const newer = this.store.elsewhere(), ask = kind + (newer ? '+' : '');
-    if ((newer || kind === 'reset') && this.sure !== ask) {
+    // 另一個分頁在這之後存過，或暫時無法確認：先說清楚會蓋掉什麼，再問一次
+    const other = this.store.elsewhere(), ask = kind + (other ? '+' + other : '');
+    if ((other || kind === 'reset') && this.sure !== ask) {
       this.sure = ask;
-      this.note = (newer ? '另一個分頁有較新的進度，會一起被蓋掉；要保留的話，請改為重新整理頁面。' : '') + (kind === 'reset' ? '再按一次會清除本層全部進度（音樂與日夜設定保留）' : '再按一次會用貼上的文字取代');
+      this.note = ({ tab: '另一個分頁有較新的進度，會一起被蓋掉；要保留的話，請改為重新整理頁面。', unsure: '暫時讀不到存檔，無法確認有沒有較新的進度，繼續的話可能會蓋掉它；建議先重新整理頁面。' }[other] ?? '') + (kind === 'reset' ? '再按一次會清除本層全部進度（音樂與日夜設定保留）' : '再按一次會用貼上的文字取代');
       return;
     }
     this.sure = '';

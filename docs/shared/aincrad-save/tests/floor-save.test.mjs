@@ -83,3 +83,36 @@ test('名稱不屬於本層：寫的當下就拒絕，其他進度照存，重�
   const store = bufferSave(save, { timers }); store.setItem('f085.bag', '{}'); assert.throws(() => store.setItem('bag', 'x'), { code: 'name' }); assert.equal(store.flush(), true);
   const again = await FILE.openSave({ storage: s }); assert.equal(again.info().damaged, ''); assert.equal(again.getItem('f085.col'), '1'); assert.equal(again.getItem('f085.bag'), '{}');
 });
+
+// 搬進存檔以後舊鍵沒刪成：同一份內容不會再蓋回來
+const FILE24 = createFloorSave({ floor: 24, prefix: 'floor-024' });
+const WALLET = 'floor-024:wallet';
+const flaky = (s, key, fails) => { const get = s.getItem; let n = 0; s.getItem = function (k) { if (k === key && fails(++n)) throw new Error('暫時讀不到'); return get.call(this, k); }; return () => { s.getItem = get; }; };
+for (const [what, fails, left] of [['只有核對時讀不到一次', (n) => n === 2, false], ['核對時一直讀不到', (n) => n >= 2, true]]) test(`殘留的舊鍵（${what}）：重開後是新進度，舊鍵最後會清掉`, async () => {
+  const s = box({ [WALLET]: '100', 'floor-024:bag': '{}' }), mend = flaky(s, WALLET, fails);
+  const a = await FILE24.openSave({ storage: s }); assert.equal(a.getItem(WALLET), '100'); assert.equal(s.map.has(WALLET), true); assert.equal(s.map.has('floor-024:bag'), false);
+  a.setItem(WALLET, '150'); assert.equal(s.map.has(WALLET), left, '下次存成功時再試著刪'); mend();
+  const b = await FILE24.openSave({ storage: s }); assert.equal(b.getItem(WALLET), '150'); assert.equal(s.map.has(WALLET), false);
+  b.setItem('floor-024:hero', 'asuna'); assert.ok(!('taken' in JSON.parse(s.getItem(FILE24.saveKey))), '清掉以後不再記'); assert.equal((await FILE24.openSave({ storage: s })).getItem(WALLET), '150');
+});
+test('殘留的舊鍵一直刪不掉：每次重開都是新進度，重新開始與匯入也不會讓它回來；內容換過才收進來', async () => {
+  const s = box({ [WALLET]: '100' }), remove = s.removeItem; s.removeItem = () => { throw new Error('刪不掉'); };
+  (await FILE24.openSave({ storage: s })).setItem(WALLET, '150');
+  for (const col of ['160', '170']) { const save = await FILE24.openSave({ storage: s }); assert.notEqual(save.getItem(WALLET), '100'); save.setItem(WALLET, col); }
+  const c = await FILE24.openSave({ storage: s }); assert.equal(c.getItem(WALLET), '170'); assert.ok(!c.exportText().includes('taken')); const out = c.exportText();
+  c.reset(); assert.equal((await FILE24.openSave({ storage: s })).getItem(WALLET), null);
+  const d = await FILE24.openSave({ storage: s }); assert.deepEqual(d.importText(out), { ok: true }); assert.equal((await FILE24.openSave({ storage: s })).getItem(WALLET), '170');
+  s.map.set(WALLET, '999'); s.removeItem = remove; assert.equal((await FILE24.openSave({ storage: s })).getItem(WALLET), '999'); assert.equal(s.map.has(WALLET), false);
+});
+
+test('oneTab：寫入前比對讀不到時不寫，原檔保留；讀得到以後，沒有更新就補存，有更新就停止', async () => {
+  for (const newer of [true, false]) {
+    const s = box({ [FILE.saveKey]: text({ 'f085.col': '100' }) }), a = await open(s), b = await open(s);
+    if (newer) { b.store.setItem('f085.col', '900'); b.store.flush(); }
+    const was = s.map.get(FILE.saveKey); s.stuck.add(FILE.saveKey);
+    a.store.setItem('f085.col', '150'); assert.equal(a.store.flush(), false); a.store.check();
+    assert.equal(a.store.elsewhere(), 'unsure'); assert.deepEqual(a.told, ['unsure']); assert.equal(s.map.get(FILE.saveKey), was); assert.equal(a.store.getItem('f085.col'), '150');
+    s.stuck.clear(); assert.equal(a.store.flush(), !newer); assert.deepEqual(a.told, newer ? ['unsure', 'tab'] : ['unsure']);
+    assert.equal((await open(s)).store.getItem('f085.col'), newer ? '900' : '150');
+  }
+});

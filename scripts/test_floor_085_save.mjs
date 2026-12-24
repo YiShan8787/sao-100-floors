@@ -170,4 +170,15 @@ test('別的分頁有較新的進度時，匯入與重新開始都先再問一�
   }
 });
 
+test('匯入與重新開始前比對讀不到存檔：先說明無法確認並再問一次，原檔保留；讀得到以後照實說明', async () => {
+  for (const kind of ['import', 'reset']) {
+    const s = box(), a = await open(s), b = await open(s); let loads = 0; const p = new SavePanel(a.store, { reload: () => loads++ }), text = a.store.exportText();
+    b.store.setItem(KEYS.col, '900'); b.store.flush(); s.stuck = FILE.saveKey;
+    p.act(kind, text); assert.match(p.note, /無法確認.*重新整理.*再按一次/); assert.equal(loads, 0); s.stuck = ''; assert.equal(stored(s)[KEYS.col], '900');
+    p.act(kind, text); assert.match(p.note, /另一個分頁.*較新/, '讀得到了，改說另一個分頁較新，再問一次'); assert.equal(loads, 0); assert.equal(stored(s)[KEYS.col], '900');
+  }
+  const s = box(), a = await open(s); a.store.setItem(KEYS.col, '100'); a.store.flush(); s.stuck = FILE.saveKey; a.store.setItem(KEYS.col, '150'); a.clock.run();
+  assert.deepEqual(a.told, [NOTICE.unsure]); assert.match(a.store.problem(), /重新整理/); s.stuck = ''; a.clock.run(); assert.equal(stored(s)[KEYS.col], '150'); assert.equal(a.store.problem(), '');
+});
+
 test('本層寫入的名稱都以 f085. 開頭', () => { for (const name of Object.values(KEYS)) assert.ok(name.startsWith('f085.'), name); });
