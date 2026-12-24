@@ -105,7 +105,7 @@ def run(context, url, out, phone):
     page.evaluate(f"localStorage.setItem('{KEY}', '{{broken')")
     load(page, url)
     page.evaluate("(__f085.wallet.add(1), __f085.store.flush())")
-    assert page.evaluate(f"localStorage.getItem('{KEY}')") == "{broken" and "沒有動到舊存檔" in page.evaluate("__f085.store.problem()")
+    assert page.evaluate(f"localStorage.getItem('{KEY}')") == "{broken" and "存檔內容毀損" in page.evaluate("__f085.store.problem()")
     page.evaluate("(() => { const j = __f085.journal; j.tab = 'save'; j.toggle(true); })()")
     page.locator('#journal [data-save="reset"]').click()
     with page.expect_navigation():
