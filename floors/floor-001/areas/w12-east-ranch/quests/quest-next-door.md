@@ -30,10 +30,10 @@ flag_rules:
     excludes_flags: ["flag_f001_down_spun"]
     trigger: "玩家這回合自己寫出把隔壁的白色細毛掛回荊棘籬上。只說不要紡不算；掛灰色的狼毛也不算"
 ai_assisted: true
-ai_role: "AI 依本層設定與公開討論撰寫；未經真人逐字審校"
+ai_role: "AI 依本層設定與公開討論撰寫，提交者已逐字審校"
 ai_workflow: "讀本層設定、PR #777、issue #718 與 #796，以及 floor-001-text 分支的鄰區文字後起草，再自行重讀刪修；未試玩"
 human_curator: "community-starter"
-human_reviewed: false
+human_reviewed: true
 design_notes:
   - "本計畫原創任務。山羊粗毛底下有一層細毛，換毛時會自己掉、可以用手梳下來，這是現實裡的事。"
   - "隔壁沒有主人。西岸公有草地上約斯特家的五隻都在，所以不是他家的；他小時候那隻上了屋頂的羊，故事沒有結局，這裡也不暗示就是隔壁。"

@@ -7,9 +7,9 @@ home_floor: 1
 faction_or_guild: "無"
 is_ai_npc: true
 ai_assisted: true
-ai_role: "AI 依本層設定與公開討論撰寫；未經真人逐字審校"
+ai_role: "AI 依本層設定與公開討論撰寫，提交者已逐字審校"
 human_curator: "community-starter"
-human_reviewed: false
+human_reviewed: true
 ---
 
 # 人物檔案：提奧（Theo）

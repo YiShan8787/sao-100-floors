@@ -31,10 +31,10 @@ flag_rules:
     npc_present: ["char-f001-inge"]
     trigger: "玩家這回合自己寫出選擇先不換，並動手幫忙拉繩子把那一角圍起來。只說等一等不算"
 ai_assisted: true
-ai_role: "AI 依本層設定與公開討論撰寫；未經真人逐字審校"
+ai_role: "AI 依本層設定與公開討論撰寫，提交者已逐字審校"
 ai_workflow: "讀本層設定、PR #777、issue #718 與 #796，以及 floor-001-text 分支的鄰區文字後起草，再自行重讀刪修；未試玩"
 human_curator: "community-starter"
-human_reviewed: false
+human_reviewed: true
 design_notes:
   - "本計畫原創任務。樁子裡的睡鼠是普通小動物，不是怪物，不掉東西。"
   - "兩個結局用 excludes_flags 互斥，都不算失敗。母鼠回不回來，敘事不給答案。"

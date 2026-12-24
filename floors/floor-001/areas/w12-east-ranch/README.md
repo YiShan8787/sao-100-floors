@@ -9,7 +9,7 @@ recommended_level: "1-2"
 biome: "城牆裡的河岸牧草地"
 ai_assisted: true
 ai_role: "地點、人物、作息與任務皆由 AI 撰寫"
-human_reviewed: false
+human_reviewed: true
 ---
 
 # 第 1 層：東牧場
