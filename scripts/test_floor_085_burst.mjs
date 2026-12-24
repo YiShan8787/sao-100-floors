@@ -8,7 +8,7 @@ function setup({ calm = false } = {}) {
   const log = [], pc = new PlayerCombat(), drawn = [];
   const fight = { pc, early: new EarlyTap(pc), swing: null, tri: { engaged: false, dead: false }, softLock: () => null, attack: () => log.push('attack'), dodge: () => log.push('dodge'), guard: (on) => log.push('guard ' + on),
     skill(id) { const s = pc.skill(id); if (!s) return false; log.push('cast ' + id); this.swing = { kind: id }; return true; }, resolveSwing() { pc.sp += 3; } };
-  const foes = { list: [] }, hero = { id: 'kirito', skillName: () => '音速衝擊', skillMove: () => 'sonic_leap' };
+  const foes = { list: [] }, hero = { id: 'kirito', skillName: () => '音速衝擊', skillMove: () => 'sonic_leap', asked: [], select(slot) { this.asked.push(slot); return Promise.resolve(); }, cycle() { this.asked.push('next'); return Promise.resolve(); } };
   const burst = createHeroBurst({ fight, hero, foes, boss: { g: { visible: false } }, state: { x: 0, y: 0, yaw: 0 }, collider: { blocked: () => false }, heightAt: () => 0, overlay: { render: (v) => drawn.push(v) }, calm });
   const run = (steps) => { for (let i = 0; i < steps; i++) burst.update(1 / 60); };
   return { log, pc, fight, foes, hero, burst, run, drawn };
@@ -56,4 +56,13 @@ test('SP 不足、冷卻中、不能動作時沒有特寫；水平迴旋照原�
 test('鏡頭避開擋住臉的方向；減少動態時縮短且不閃光', () => {
   assert.equal(pickTurn(() => true), TURNS[0]); assert.equal(pickTurn((a) => a < 0), -0.6); assert.equal(pickTurn(() => false), TURNS[0]);
   const { fight, burst, run } = setup({ calm: true }); fight.skill('leap'); run(31); assert.equal(burst.cutting, false); fight.resolveSwing(); assert.equal(burst.view().flash, 0);
+});
+test('特寫中不能切換主角；特寫前就按下、特寫中才載入完成的，收掉特寫，不會由新主角放出別人的招式', () => {
+  const { log, pc, fight, hero, burst, run } = setup(), { asked } = hero;
+  fight.skill('leap'); assert.equal(burst.cutting, true);
+  assert.ok(hero.select(2) instanceof Promise && hero.cycle() instanceof Promise); assert.deepEqual(asked, []);
+  run(LENGTH + 1); assert.deepEqual(log, ['cast leap']); hero.select(2); hero.cycle(); assert.deepEqual(asked, [2, 'next']);
+  fight.swing = null; run(PEACE); pc.cd.leap = 0; pc.busy = 0; pc.sp = 100; hero.id = 'asuna';
+  fight.skill('leap'); assert.equal(burst.cutting, true); run(10); hero.id = 'yuuki'; run(1); assert.equal(burst.cutting, false); assert.equal(pc.sp, 100);
+  run(LENGTH); assert.deepEqual(log, ['cast leap'], '沒有出招'); hero.id = 'asuna'; fight.skill('leap'); assert.equal(burst.cutting, true, '沒播完的不算播過');
 });

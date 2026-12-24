@@ -27,7 +27,7 @@ export function createHeroBurst({ fight, hero, foes, boss, state, collider, heig
   canvas?.after(overlay.root); // 疊在畫布上、介面下，和第 24 層相同
   const cinema = createCinema({ calm, reading, ...FINAL }), ever = new Set(), seen = new Set();
   const own = { skill: fight.skill.bind(fight), swing: fight.resolveSwing.bind(fight) };
-  let owed = 0, peace = PEACE, turn = 0, casting = false;
+  let owed = 0, peace = PEACE, turn = 0, casting = false, who = null, first = false;
   const far = (share) => 1.5 - 0.35 * Math.min(1, share);
   const at = (a, d) => [state.x + Math.sin(state.yaw + a) * d, state.y + Math.cos(state.yaw + a) * d];
   function free(a) {
@@ -48,12 +48,16 @@ export function createHeroBurst({ fight, hero, foes, boss, state, collider, heig
     const a = fight.softLock(); if (a !== null) state.yaw = a;
     turn = pickTurn(free); owed = 0; fight.early.drop();
     cinema.start({ name: hero.skillName(KIND), move: hero.skillMove(KIND) }, COLOR[hero.id]);
-    ever.add(hero.id); seen.add(hero.id); peace = 0;
+    who = hero.id; first = !ever.has(who); ever.add(who); seen.add(who); peace = 0;
     return true;
   };
   // 特寫期間不接受其他動作；放開格擋照常
   for (const k of ['attack', 'dodge']) { const run = fight[k].bind(fight); fight[k] = (...v) => (cinema.cutting ? false : run(...v)); }
   { const run = fight.guard.bind(fight); fight.guard = (on) => { if (!on || !cinema.cutting) run(on); }; }
+  // 特寫中不換主角（鍵盤、按鈕、觸控、選單都經過這裡），結束後再按就能換
+  for (const k of ['select', 'cycle']) { const run = hero[k]?.bind(hero); if (run) hero[k] = (...v) => (cinema.cutting ? Promise.resolve(hero.current) : run(...v)); }
+  // 特寫前就按了換人、特寫中模型才載入完成：收掉特寫，不出招也不花 SP
+  function left() { cinema.clear(); seen.delete(who); if (first) ever.delete(who); }
   // 大招命中時閃光（這招只有一擊，就是最後一擊）；hp 或 Boss 有變才算命中
   fight.resolveSwing = (...v) => {
     const mine = casting && fight.swing?.kind === KIND, sp = fight.pc.sp;
@@ -65,6 +69,7 @@ export function createHeroBurst({ fight, hero, foes, boss, state, collider, heig
     view: () => cinema.view(),
     /** 每幀；paused 時（開著視窗）停住 */
     update(dt, paused = false) {
+      if (cinema.cutting && hero.id !== who) left();
       if (!paused) for (owed = Math.min(owed + dt, 0.1); owed >= STEP - 1e-9; owed -= STEP) {
         if (fighting()) peace = 0; else if (!cinema.cutting && ++peace === PEACE) seen.clear();
         if (cinema.step()) { casting = own.skill(KIND); if (!casting) cinema.end(); }
