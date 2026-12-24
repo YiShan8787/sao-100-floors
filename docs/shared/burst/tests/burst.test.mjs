@@ -108,6 +108,18 @@ test('hide fades the HUD out during the cut-in only; foot puts the name at the b
   assert.equal(on.size, 0);
 });
 
+test('with reduced motion the HUD goes and comes back without fading; a page without a class list is fine', () => {
+  const doc = fakeDoc(), on = new Set();
+  doc.documentElement = { classList: { toggle: (k, v) => v ? on.add(k) : on.delete(k), remove: k => on.delete(k) } };
+  const o = createBurstOverlay({ doc, id: 'b', hide: '.hud' }), c = createCinema({ calm: true, calmLength: 2 });
+  assert.match(doc.head.children[0].textContent, /\.b-calm :is\(\.hud\)\{transition:none!important/);
+  assert.match(doc.head.children[0].textContent, /reduce\)\{[^@]*\.b-shown :is\(\.hud\)\{transition:none!important\}\.b-back :is\(\.hud\)\{animation:none!important\}/);
+  c.start(skill, 'red'); o.render(c.view()); assert.ok(on.has('b-shown') && on.has('b-calm'));
+  c.step(); c.step(); o.render(c.view()); assert.equal(on.size, 0);
+  o.destroy();
+  const bare = createBurstOverlay({ doc: fakeDoc(), hide: '.hud' }); c.start(skill, 'red'); bare.render(c.view()); bare.render(null); bare.destroy();
+});
+
 test('nothing of the name is left once the blows begin', () => {
   const o = createBurstOverlay({ doc: fakeDoc() }), c = createCinema({ length: 20 }), box = o.root.children.find(e => e.className === 'name');
   c.start(skill, 'red');

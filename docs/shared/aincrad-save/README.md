@@ -216,7 +216,7 @@ const store = bufferSave(await file.openSave(), { hold: () => bossFight, onProbl
 ```
 
 - `openSave()` 不會失敗。存檔毀損或來自較新版本時，原文不動並另留一份 `floor-NNN:save.damaged`，遊戲在記憶體裡繼續，直到玩家匯入或重新開始。
-- 帶有 `prefix` 的散落舊鍵會搬進存檔，讀回確認後才刪除。`adoptOnce` 表示只在還沒有存檔時搬。
+- 帶有 `prefix` 的散落舊鍵會搬進存檔，讀回確認後才刪除；第一次寫不進去時，等之後存成功再刪。`adoptOnce` 表示只在還沒有存檔時搬。
 - `oneTab`：別的分頁存過之後，這個分頁停止寫入，不會蓋掉較新的進度。
 - `bufferSave` 的介面同 `getItem`／`setItem`，不丟例外；同時變動的項目一次寫入。`hold()` 為真時（例如 Boss 戰）先不寫。離開頁面時請呼叫 `flush()`。
 - `onProblem` 的代碼：`blocked` 瀏覽器不允許、`full` 空間不足（會自動再試）、`damaged` 存檔毀損、`tab` 另一個分頁較新。

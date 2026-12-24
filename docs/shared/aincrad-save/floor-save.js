@@ -33,7 +33,7 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
   // What a write throws has a `code`: 'blocked', 'damaged' or 'tab'; anything else comes from the storage itself (it is full).
   async function openSave({floor:asked = floor, storage = browser(), now = () => new Date()} = {}) {
     if (asked !== floor) throw new Error(`這是第 ${floor} 層的存檔`);
-    let data = {}, savedAt = null, damaged = '', moved = 0, shut = false;
+    let data = {}, savedAt = null, damaged = '', newer = false, moved = 0, shut = false, loose = [];
     // A browser that refuses the storage at all: every read and write says so, as the bare storage did.
     const raw = (() => { try { return storage.getItem(saveKey); } catch { shut = true; return null; } })();
     let seen = raw; // the text this tab last read or wrote
@@ -43,6 +43,7 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
       const why = damaged ? damaged : problem(parsed);
       if (why) {
         damaged = why;
+        newer = plain(parsed) && parsed.format === format && parsed.version > version;
         // The text itself stays; a copy is kept once so that it can be rescued by hand.
         try { if (storage.getItem(saveKey+'.damaged') === null) storage.setItem(saveKey+'.damaged',raw); } catch {}
       } else { data = {...parsed.data}; savedAt = parsed.savedAt ?? null; }
@@ -58,6 +59,16 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
       const text = JSON.stringify(snapshot());
       try { storage.setItem(saveKey,text); } catch (error) { savedAt = before; throw error; }
       seen = text;
+      if (loose.length) letGo();
+    }
+    // Removes the bare keys once the save holds them. One that another tab has changed since is left alone.
+    function letGo() {
+      const at = loose;
+      loose = [];
+      try {
+        const stored = JSON.parse(storage.getItem(saveKey)).data;
+        for (const [key, was] of at) if (stored[key] === data[key] && storage.getItem(key) === was) { storage.removeItem(key); moved++; }
+      } catch {}
     }
     // Changes the data and saves it, or leaves both as they were.
     function change(next, force) {
@@ -78,12 +89,11 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
         const before = {...data}, at = savedAt;
         try {
           for (const key of found) data[key] = storage.getItem(key);
+          loose = found.map(key => [key,data[key]]);
           write();
-          const stored = JSON.parse(storage.getItem(saveKey)).data;
-          if (found.every(k => stored[k] === data[k])) { found.forEach(k => storage.removeItem(k)); moved = found.length; }
         } catch {
-          // With adoptOnce the next save has to carry them, as they are not looked at again.
-          if (!adoptOnce) { data = before; savedAt = at; }
+          // With adoptOnce the next save carries them and lets them go, as they are not looked at again.
+          if (!adoptOnce) { data = before; savedAt = at; loose = []; }
         }
       }
     }
@@ -96,7 +106,8 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
       // Whether another tab has saved since this one last read or wrote.
       elsewhere,
       // What the menu shows: when it was saved, and whether the stored text was left alone.
-      info:() => ({savedAt,damaged,moved,keys:Object.keys(data).length,version}),
+      // `newer`: it comes from a newer version of the page, so starting again would throw away good progress.
+      info:() => ({savedAt,damaged,newer,moved,keys:Object.keys(data).length,version}),
       // `unsaved`: changes that could not be written, carried along so that the player can take them away.
       exportText:(unsaved = {}) => JSON.stringify({...snapshot(),data:{...data,...unsaved}}),
       // Replaces everything by a text from exportText(). Nothing changes when the text is wrong.

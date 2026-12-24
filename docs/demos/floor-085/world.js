@@ -614,6 +614,7 @@ const photo = hero ? createFloorPhoto({
   notify: (text) => hud.flash(text),
   canShoot() {
     if (story.open || hud.open || journal.open || life.open || shopUI.open) return '請先關閉目前的視窗';
+    if (burst?.cutting) return '大招特寫中無法合照';
     if (fight.tri.engaged && !fight.tri.dead) return '頭目戰中無法合照';
     let fighting = false, near = false;
     for (const f of fight.foes.list) {

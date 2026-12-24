@@ -28,7 +28,7 @@ export class Music {
   pause() { this.away = true; this.apply(); }
   resume() { this.away = false; this.apply(); }
   paint() { if (this.btn) { this.btn.setAttribute('aria-pressed', String(this.muted)); this.btn.textContent = this.muted ? '音樂 關' : '音樂 開'; } }
-  setMute(m) { this.muted = m; this.store?.setItem(KEY, m ? '1' : '0'); this.paint(); this.apply(); }
+  setMute(m) { this.muted = m; try { this.store?.setItem(KEY, m ? '1' : '0'); } catch {} this.paint(); this.apply(); }
   el(k) {
     if (!this.els[k]) {
       const a = new Audio(); this.type ||= musicType(a);

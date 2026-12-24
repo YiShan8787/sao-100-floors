@@ -33,11 +33,12 @@ ${hide ? `/* The HUD is away during the cut-in and cannot be pressed. */
 .${id}-shown :is(${hide}){opacity:0!important;pointer-events:none!important;transition:opacity .2s}
 .${id}-shown :is(${hide}) *{pointer-events:none!important}
 .${id}-back :is(${hide}){animation:${id}-back .3s ease-out}
+.${id}-calm :is(${hide}){transition:none!important}
 @keyframes ${id}-back{from{opacity:0}}` : ''}
 @keyframes ${id}-spin{to{transform:rotate(7deg)}}
 #${id}.calm .lines{animation:none}
 #${id}.calm .bar{transition:none}
-@media (prefers-reduced-motion: reduce){#${id} .lines{animation:none}#${id} .bar{transition:none}}
+@media (prefers-reduced-motion: reduce){#${id} .lines{animation:none}#${id} .bar{transition:none}${hide ? `.${id}-shown :is(${hide}){transition:none!important}.${id}-back :is(${hide}){animation:none!important}` : ''}}
 `;
 
 export const OVERLAY_DEFAULTS = Object.freeze({
@@ -62,14 +63,16 @@ export function createBurstOverlay({ doc = globalThis.document, container, ...op
   root.append(el('div', 'lines'), el('div', 'vignette'), slash, box, flash, el('div', 'bar top'), el('div', 'bar bottom'));
   (container ?? doc.body).append(root);
   const page = doc.documentElement?.classList, over = cfg.foot ? 0 : -50;
-  let shown = '', away = false, back = 0;
-  const clear = on => {
+  let shown = '', away = false, still = false, back = 0;
+  const clear = (on, calm = false) => {
     if (!cfg.hide || on === away) return;
     away = on;
-    page.toggle(`${cfg.id}-shown`, on);
-    page.toggle(`${cfg.id}-back`, !on);
+    still = on ? calm : still; // how it went is how it comes back
+    page?.toggle(`${cfg.id}-shown`, on);
+    page?.toggle(`${cfg.id}-calm`, on && still);
+    page?.toggle(`${cfg.id}-back`, !on && !still);
     clearTimeout(back);
-    if (!on) back = setTimeout(() => page.remove(`${cfg.id}-back`), 350);
+    if (!on && !still) back = setTimeout(() => page?.remove(`${cfg.id}-back`), 350);
   };
   return {
     root,
@@ -80,7 +83,7 @@ export function createBurstOverlay({ doc = globalThis.document, container, ...op
         shown = cls;
         root.style.display = phase ? 'block' : 'none';
         root.className = cls;
-        clear(phase === 'cut');
+        clear(phase === 'cut', Boolean(view?.calm));
       }
       if (!view) return;
       root.style.setProperty('--c', view.color ?? cfg.color);

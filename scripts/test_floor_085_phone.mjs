@@ -76,6 +76,7 @@ test('聲音：點擊後才啟用，切到背景暫停、回來繼續，靜音�
   assert.equal(ctxs[0].state, 'suspended'); assert.equal(els[0].paused, true);
   see(false); await null; assert.equal(ctxs[0].state, 'running'); assert.equal(els[0].paused, false);
   music.setMute(true); see(true); see(false); assert.equal(els[0].paused, true); assert.equal(sfx.play('click'), false);
+  const strict = new Music(null, { getItem: () => null, setItem() { throw new Error('QuotaExceededError'); } }); strict.setMute(true); assert.equal(strict.muted, true, '設定存不進去，靜音照樣有效');
   ogg = 'maybe'; const other = new Music(null); other.unlock(); other.play('cave'); const a = els.at(-1);
   assert.match(a.src, /stone-cave\.ogg$/); a.paused = true; a.dispatchEvent(new Event('error'));
   assert.match(a.src, /stone-cave\.mp3$/, '說能播卻失敗時換 mp3'); assert.equal(a.paused, false);

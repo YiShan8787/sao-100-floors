@@ -33,3 +33,12 @@ for (const [code, make] of Object.entries(CASES)) test(`先寫入再匯出（${c
   boss = false; assert.equal(JSON.parse(store.exportText()).data['f085.quest'], 'unsettled', '戰鬥結束後就算進去');
   assert.equal(store.getItem('f085.col'), '77', '匯出不影響正在玩的進度');
 });
+
+test('搬舊鍵時寫不進去：之後第一次存成功就把散落的舊鍵清掉；期間被別的分頁改過的不刪', async () => {
+  const s = box({ 'f085.col': '42', 'f085.bag': '{}' }); s.full = true;
+  const { store } = await open(s); store.setItem('f085.night', '1'); store.flush(); assert.equal(s.getItem('f085.col'), '42');
+  s.full = false; s.map.set('f085.bag', '{"new":1}');
+  store.setItem('f085.col', '50'); store.flush();
+  assert.deepEqual([...s.map.keys()].sort(), ['f085.bag', FILE.saveKey].sort());
+  assert.deepEqual(JSON.parse(s.getItem(FILE.saveKey)).data, { 'f085.col': '50', 'f085.bag': '{}', 'f085.night': '1' });
+});

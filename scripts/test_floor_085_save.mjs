@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openSave as open24, saveKey as key24 } from '../docs/demos/floor-024/save.js';
 import { bufferSave } from '../docs/shared/aincrad-save/floor-save.js';
-import { STORAGE_NOTICE, TEMP_NOTICE } from '../docs/shared/aincrad-save/notices.js';
+import { STORAGE_NOTICE } from '../docs/shared/aincrad-save/notices.js';
 import { FILE, KEYS, NOTICE, openFloorSave, loadExp, saveExp } from '../docs/demos/floor-085/save.js';
 import { SavePanel } from '../docs/demos/floor-085/save-panel.js';
 import { Quest, SAVE_KEY, SIDE_KEY } from '../docs/demos/floor-085/quest.js';
@@ -87,8 +87,10 @@ test('空間不足：進度留在記憶體，有空間後自動補存', async ()
 test('存檔毀損或來自較新版本：原文不動並留一份，重新開始後才寫入', async () => {
   for (const bad of ['{x', '{"format":"floor-085-save","version":2,"data":{}}', '{"format":"floor-024-save","version":1,"data":{}}']) {
     const s = box({ [FILE.saveKey]: bad }), { store, told, clock } = await open(s);
-    assert.ok(store.problem().startsWith(TEMP_NOTICE.zh)); store.setItem(KEYS.col, '3'); clock.run();
-    assert.equal(s.getItem(FILE.saveKey), bad); assert.equal(s.getItem(FILE.saveKey + '.damaged'), bad); assert.deepEqual(told, [NOTICE.damaged]);
+    // 毀損與較新版本說的是不同的事；較新版本不叫人重新開始，以免蓋掉
+    const newer = bad.includes('"version":2'); assert.match(store.problem(), newer ? /較新的版本.*重新整理/ : /毀損.*重新開始/); assert.ok(!/舊存檔/.test(store.problem()) && !(newer && /重新開始/.test(store.problem())));
+    store.setItem(KEYS.col, '3'); clock.run();
+    assert.equal(s.getItem(FILE.saveKey), bad); assert.equal(s.getItem(FILE.saveKey + '.damaged'), bad); assert.deepEqual(told, [newer ? NOTICE.newer : NOTICE.damaged]);
     assert.deepEqual(store.reset(), { ok: true }); assert.deepEqual(stored(s), {}); assert.equal(s.getItem(FILE.saveKey + '.damaged'), bad);
   }
 });
@@ -97,6 +99,16 @@ test('單一項目壞掉：該項從頭開始，原文留在存檔裡', async ()
   const s = box({ [KEYS.quest]: '{broken', [KEYS.bag]: '{"wet_leaf":2}' }), { store } = await open(s);
   const q = new Quest(store); assert.equal(q.s.step, 0); q.save(); store.flush();
   assert.equal(stored(s)[KEYS.quest + '.damaged'], '{broken'); assert.equal(createBag(store).count('wet_leaf'), 2);
+});
+
+test('格式讀得懂、內容不合理的項目也留一份原文；正常的不留', async () => {
+  const bad = { [KEYS.growth]: 'null', [KEYS.bag]: '[]', [KEYS.col]: '-5', [KEYS.discovered]: '{}', [KEYS.side]: '{"version":1,"quests":[]}' };
+  const a = await open(box(bad)); a.store.flush();
+  for (const [k, text] of Object.entries(bad)) assert.equal(a.store.getItem(k + '.damaged'), text, k);
+  for (const text of ['{"v":1,"exp":-1}', '{"exp":"9"}']) assert.equal((await open(box({ [KEYS.growth]: text }))).store.getItem(KEYS.growth + '.damaged'), text);
+  const { store } = await open(box()), q = new Quest(store); q.save(); createBag(store).add('wet_leaf', 1); createWallet(store).add(1); saveExp(store, 5); await q.log.accept(85, 'one-white-stroke'); store.flush();
+  const good = await open(box(Object.fromEntries(Object.values(KEYS).filter((k) => store.getItem(k) !== null).map((k) => [k, store.getItem(k)]))));
+  assert.deepEqual(Object.values(KEYS).filter((k) => good.store.getItem(k + '.damaged') !== null), []);
 });
 
 test('兩個分頁：先有別的分頁存檔後，舊分頁停止寫入並提示，不會蓋掉新進度', async () => {

@@ -31,6 +31,11 @@ def check(page, name, hero, shots):
     assert look["phase"].startswith("cut"), look
     assert not look["shown"], f"{name} {hero}: 特寫中仍看得到 {look['shown']}"
     assert look["top"] >= .75 and look["bottom"] <= 1, look
+    # 特寫中按換人與合照（真的按鍵），都不起作用
+    page.keyboard.press("Tab")
+    page.keyboard.press("KeyP")
+    page.clock.run_for(100)
+    assert page.evaluate("[__f085.hero.id, !!__f085.photo.busy, __f085.burst.cutting]") == [hero, False, True], f"{name} {hero}: 特寫中換了人或疊開合照"
     page.clock.run_for(1100)
     assert not page.evaluate("document.documentElement.classList.contains('burst-cinema-shown')")
     page.clock.run_for(600)
