@@ -6,7 +6,8 @@ import { bufferSave, createFloorSave } from '../floor-save.js';
 const FILE = createFloorSave({ floor: 85, prefix: 'f085.', oneTab: true, adoptOnce: true });
 const box = (start = {}) => {
   const map = new Map(Object.entries(start));
-  return { map, full: false, get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null, getItem: (k) => map.get(k) ?? null,
+  return { map, full: false, stuck: new Set(), get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null,
+    getItem(k) { if (this.stuck.has(k)) throw new Error('暫時讀不到'); return map.get(k) ?? null; },
     setItem(k, v) { if (this.full) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); map.set(k, String(v)); }, removeItem: (k) => map.delete(k) };
 };
 const timers = { setTimeout: () => 1 };
@@ -41,4 +42,44 @@ test('搬舊鍵時寫不進去：之後第一次存成功就把散落的舊鍵�
   store.setItem('f085.col', '50'); store.flush();
   assert.deepEqual([...s.map.keys()].sort(), ['f085.bag', FILE.saveKey].sort());
   assert.deepEqual(JSON.parse(s.getItem(FILE.saveKey)).data, { 'f085.col': '50', 'f085.bag': '{}', 'f085.night': '1' });
+});
+
+// 第一次搬舊鍵：adoptOnce 開或關都一樣，沒有全部讀到以前不建立存檔
+const OLD = { 'f085.bag': '{"wet_leaf":3}', 'f085.col': '99', 'f085.night': '0' };
+const LOSE = {
+  '一個舊鍵讀不到': (s) => s.stuck.add('f085.bag'),
+  '舊鍵的清單讀不到': (s) => { const key = s.key; s.key = () => { throw new Error('暫時讀不到'); }; s.stuck.clear = () => { s.key = key; }; },
+  '讀到一半舊鍵不見了': (s) => { const get = s.getItem; s.getItem = function (k) { return k === 'f085.bag' ? null : get.call(this, k); }; s.stuck.clear = () => { s.getItem = get; }; },
+};
+for (const adoptOnce of [true, false]) for (const [what, lose] of Object.entries(LOSE)) test(`${what}（adoptOnce ${adoptOnce}）：只在記憶體裡玩，什麼都不寫；重開後舊進度全在`, async () => {
+  const file = createFloorSave({ floor: 85, prefix: 'f085.', oneTab: true, adoptOnce }), s = box(OLD), told = []; lose(s);
+  const store = bufferSave(await file.openSave({ storage: s }), { timers, onProblem: (code) => told.push(code) });
+  store.setItem('f085.night', '1'); store.flush();
+  assert.deepEqual(Object.fromEntries(s.map), OLD); assert.deepEqual(told, ['unread']); assert.equal(store.info().lost, 'unread'); assert.equal(store.getItem('f085.night'), '1');
+  const out = JSON.parse(store.exportText()).data; assert.equal(out['f085.night'], '1'); assert.ok(!('f085.bag' in out));
+  assert.equal(store.importText(text({})).ok, false); assert.equal(store.reset().ok, false); assert.deepEqual(Object.fromEntries(s.map), OLD);
+  s.stuck.clear();
+  const again = bufferSave(await file.openSave({ storage: s }), { timers }); assert.equal(again.info().lost, '');
+  for (const [k, v] of Object.entries(OLD)) assert.equal(again.getItem(k), v); assert.deepEqual([...s.map.keys()], [file.saveKey]);
+});
+
+test('存檔本身讀不到：不寫入、不碰舊鍵，匯出仍有本次進度；重開後照舊', async () => {
+  const was = text({ 'f085.col': '99' }), s = box({ [FILE.saveKey]: was }); s.stuck.add(FILE.saveKey);
+  const { store, told } = await open(s); assert.equal(store.info().lost, 'blocked');
+  store.setItem('f085.night', '1'); store.flush(); assert.deepEqual(told, ['blocked']); assert.equal(s.map.get(FILE.saveKey), was); assert.equal(JSON.parse(store.exportText()).data['f085.night'], '1');
+  s.stuck.clear(); assert.equal((await open(s)).store.getItem('f085.col'), '99');
+});
+
+test('except：別層也在用的鍵不搬、不刪，也不能寫進存檔', async () => {
+  const file = createFloorSave({ floor: 1, prefix: 'f001.', except: ['f001.palette.v1'] }), s = box({ 'f001.palette.v1': 'blue', 'f001.bag': '{}' });
+  const save = await file.openSave({ storage: s });
+  assert.equal(s.getItem('f001.palette.v1'), 'blue'); assert.equal(s.getItem('f001.bag'), null); assert.equal(save.getItem('f001.palette.v1'), null); assert.equal(save.getItem('f001.bag'), '{}');
+  assert.throws(() => save.setItem('f001.palette.v1', 'red'), { code: 'name' });
+});
+
+test('名稱不屬於本層：寫的當下就拒絕，其他進度照存，重開不會變成毀損', async () => {
+  const s = box(), save = await FILE.openSave({ storage: s }); save.setItem('f085.col', '1');
+  for (const name of ['bag', 'f001.bag', FILE.saveKey]) { assert.throws(() => save.setItem(name, 'x'), { code: 'name' }); assert.throws(() => save.setItems({ 'f085.col': '9', [name]: 'x' }), { code: 'name' }); }
+  const store = bufferSave(save, { timers }); store.setItem('f085.bag', '{}'); assert.throws(() => store.setItem('bag', 'x'), { code: 'name' }); assert.equal(store.flush(), true);
+  const again = await FILE.openSave({ storage: s }); assert.equal(again.info().damaged, ''); assert.equal(again.getItem('f085.col'), '1'); assert.equal(again.getItem('f085.bag'), '{}');
 });

@@ -9,11 +9,12 @@ const browser = () => { try { return globalThis.localStorage ?? {getItem:blocked
 
 /**
  * floor: its number. prefix: what every name in the save begins with; bare keys with it are from the days before the save.
+ * except: names with the prefix that others use too: never moved, removed or written here.
  * keep: the names a reset leaves alone.
  * oneTab: a tab stops writing once another tab has saved. Without it the last tab to write wins.
  * adoptOnce: bare keys are taken in only while there is no save yet. Without it they always replace what the save holds.
  */
-export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, adoptOnce = false}) {
+export function createFloorSave({floor, prefix, except = [], keep:kept = [], oneTab = false, adoptOnce = false}) {
   const id = String(floor).padStart(3,'0'), saveKey = `floor-${id}:save`, format = `floor-${id}-save`, version = 1;
   // Why a value is not a save of this floor, or '' when it is one.
   function problem(value) {
@@ -28,14 +29,19 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
     return '';
   }
 
+  // A wrong name is a mistake in the game: refused at once, since the save holding it would count as damaged when opened again.
+  const own = key => { if (!String(key).startsWith(prefix) || key === saveKey || except.includes(key)) throw fail('name','不屬於本層的鍵：'+key); };
+
   // `floor` is only checked, `storage` is the browser's by default. Never fails: a save that cannot be read is kept as it is, and
   // the game plays on in memory (writes then throw, so that each module says it is not saved) until the player resets or imports.
-  // What a write throws has a `code`: 'blocked', 'damaged' or 'tab'; anything else comes from the storage itself (it is full).
+  // What a write throws has a `code`: 'blocked', 'unread', 'damaged', 'tab' or 'name'; anything else comes from the storage itself (it is full).
   async function openSave({floor:asked = floor, storage = browser(), now = () => new Date()} = {}) {
     if (asked !== floor) throw new Error(`這是第 ${floor} 層的存檔`);
-    let data = {}, savedAt = null, damaged = '', newer = false, moved = 0, shut = false, loose = [];
-    // A browser that refuses the storage at all: every read and write says so, as the bare storage did.
-    const raw = (() => { try { return storage.getItem(saveKey); } catch { shut = true; return null; } })();
+    let data = {}, savedAt = null, damaged = '', newer = false, moved = 0, lost = '', loose = [];
+    // `lost`: stored progress could not be read, so nothing is written until the page is loaded again.
+    // 'blocked': the save itself, or the whole storage; every read and write says so, as the bare storage did. 'unread': an old key.
+    const missed = new Set();
+    const raw = (() => { try { return storage.getItem(saveKey); } catch { lost = 'blocked'; return null; } })();
     let seen = raw; // the text this tab last read or wrote
     if (raw !== null) {
       let parsed;
@@ -70,44 +76,42 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
         for (const [key, was] of at) if (stored[key] === data[key] && storage.getItem(key) === was) { storage.removeItem(key); moved++; }
       } catch {}
     }
+    const refuse = () => { if (lost === 'blocked') blocked(); throw fail('unread','暫時讀不到舊進度，請重新整理頁面再試'); };
     // Changes the data and saves it, or leaves both as they were.
     function change(next, force) {
-      if (shut) blocked();
+      if (lost) refuse();
       const before = data;
       data = next;
       try { write(force); } catch (error) { data = before; throw error; }
     }
     // The keys of the days before the save: moved in once, and let go only when the new text has been read back.
-    const old = () => {
+    // All of them are read first. One that fails, or is gone by now, stops the move: a save without it would hide it for good.
+    if (!damaged && !lost && !(adoptOnce && raw !== null)) {
       const found = [];
-      try { for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k.startsWith(prefix) && k !== saveKey && k !== saveKey+'.damaged') found.push(k); } } catch {}
-      return found;
-    };
-    if (!damaged && !(adoptOnce && raw !== null)) {
-      const found = old();
-      if (found.length) {
-        const before = {...data}, at = savedAt;
-        try {
-          for (const key of found) data[key] = storage.getItem(key);
-          loose = found.map(key => [key,data[key]]);
-          write();
-        } catch {
-          // With adoptOnce the next save carries them and lets them go, as they are not looked at again.
-          if (!adoptOnce) { data = before; savedAt = at; loose = []; }
-        }
+      try { for (let i = 0; i < storage.length; i++) { const k = storage.key(i); if (k.startsWith(prefix) && k !== saveKey && k !== saveKey+'.damaged' && !except.includes(k)) found.push(k); } } catch { lost = 'unread'; }
+      for (const key of found) {
+        let text = null;
+        try { text = storage.getItem(key); } catch {}
+        if (text === null) { lost = 'unread'; missed.add(key); } else data[key] = text;
+      }
+      if (found.length && !lost) {
+        loose = found.map(key => [key,data[key]]);
+        try { write(); } catch {} // no room: the next save carries them and lets them go
       }
     }
     return {
-      getItem:key => { if (shut) blocked(); return data[key] ?? null; },
-      setItem:(key, value) => change({...data,[key]:String(value)}),
+      getItem:key => { if (lost === 'blocked' || missed.has(key)) refuse(); return data[key] ?? null; },
+      own,
+      setItem(key, value) { own(key); change({...data,[key]:String(value)}); },
       // Several names in one write: all of them are saved or none.
-      setItems:entries => change({...data,...Object.fromEntries(Object.entries(entries).map(([k,v]) => [k,String(v)]))}),
-      removeItem(key) { if (shut) blocked(); if (key in data) { const next = {...data}; delete next[key]; change(next); } },
+      setItems(entries) { Object.keys(entries).forEach(own); change({...data,...Object.fromEntries(Object.entries(entries).map(([k,v]) => [k,String(v)]))}); },
+      removeItem(key) { if (lost) refuse(); if (key in data) { const next = {...data}; delete next[key]; change(next); } },
       // Whether another tab has saved since this one last read or wrote.
       elsewhere,
       // What the menu shows: when it was saved, and whether the stored text was left alone.
       // `newer`: it comes from a newer version of the page, so starting again would throw away good progress.
-      info:() => ({savedAt,damaged,newer,moved,keys:Object.keys(data).length,version}),
+      // `lost`: '' or why stored progress could not be read; an export is then incomplete.
+      info:() => ({savedAt,damaged,newer,lost,moved,keys:Object.keys(data).length,version}),
       // `unsaved`: changes that could not be written, carried along so that the player can take them away.
       exportText:(unsaved = {}) => JSON.stringify({...snapshot(),data:{...data,...unsaved}}),
       // Replaces everything by a text from exportText(). Nothing changes when the text is wrong.
@@ -116,6 +120,7 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
         try { parsed = JSON.parse(text); } catch { return {ok:false,reason:'文字不是有效的 JSON'}; }
         const why = problem(parsed), was = damaged;
         if (why) return {ok:false,reason:why};
+        if (lost === 'unread') return {ok:false,reason:'暫時讀不到舊進度，請重新整理頁面再試'};
         damaged = '';
         try { change({...parsed.data},true); } catch { damaged = was; return {ok:false,reason:'瀏覽器拒絕保存'}; }
         return {ok:true};
@@ -132,10 +137,10 @@ export function createFloorSave({floor, prefix, keep:kept = [], oneTab = false, 
 }
 
 /**
- * Stands between the game and an open save: reads and writes like a storage, never throws, and saves what changed together in one
+ * Stands between the game and an open save: reads and writes like a storage, throws only for a name that is not the floor's, and saves what changed together in one
  * write a moment later, so a trade is never half saved.
  * hold(): while it is true (a boss fight) changes wait; what was changed before is still saved. always: names that do not wait.
- * onProblem(code, text): once for each kind of trouble: 'blocked', 'full', 'damaged' or 'tab'. The game plays on in memory.
+ * onProblem(code, text): once for each kind of trouble: 'blocked', 'unread', 'full', 'damaged' or 'tab'. The game plays on in memory.
  */
 export function bufferSave(save, {hold = () => false, always = [], onProblem = () => {}, wait = 400, retry = 10000, timers = globalThis} = {}) {
   let ready = {}, held = {}, timer = null, trouble = '', closed = false;
@@ -150,7 +155,7 @@ export function bufferSave(save, {hold = () => false, always = [], onProblem = (
     settle();
     if (some(ready)) {
       try { save.setItems(ready); ready = {}; trouble = ''; told.delete('full'); }
-      catch (error) { report(['blocked','damaged','tab'].includes(error?.code) ? error.code : 'full',error?.message ?? ''); }
+      catch (error) { report(['blocked','unread','damaged','tab'].includes(error?.code) ? error.code : 'full',error?.message ?? ''); }
     }
     // A full storage may have room again; the other kinds stay until the page is loaded again.
     if (some(ready) ? trouble === 'full' : some(held)) later(some(ready) ? retry : wait);
@@ -160,6 +165,7 @@ export function bufferSave(save, {hold = () => false, always = [], onProblem = (
   return {
     getItem:key => held[key] ?? ready[key] ?? stored(key),
     setItem(key, value) {
+      save.own(key);
       if (closed) return;
       settle();
       const text = String(value);
@@ -169,6 +175,8 @@ export function bufferSave(save, {hold = () => false, always = [], onProblem = (
     flush,
     // Call it when the storage changed under another tab.
     check() { if (!closed && trouble !== 'tab' && save.elsewhere()) report('tab','另一個分頁已保存較新的進度'); },
+    // Whether another tab has saved since: ask the player before an import or a reset, which replace that progress too.
+    elsewhere:() => save.elsewhere(),
     info:() => ({...save.info(),trouble,waiting:some(ready) || some(held)}),
     // What could not be saved is in the text all the same; what waits for the end of a boss fight is not.
     exportText() { flush(); return save.exportText(ready); },

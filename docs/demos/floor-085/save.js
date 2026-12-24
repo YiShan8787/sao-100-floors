@@ -20,7 +20,8 @@ const SOUND = {
 export const FILE = createFloorSave({ floor: 85, prefix: 'f085.', keep: SETTINGS, oneTab: true, adoptOnce: true });
 
 export const NOTICE = {
-  blocked: '這個瀏覽器不允許保存，關閉分頁後進度會消失',
+  blocked: '瀏覽器目前讀不到存檔，這次的進度不會保存。請重新整理頁面再試',
+  unread: '暫時讀不到舊進度，原資料都還在，這次的進度不會保存。請重新整理頁面再試',
   full: '瀏覽器的儲存空間不足，進度尚未保存；清出空間後會自動再試',
   damaged: '存檔無法讀取，原檔已保留，本次進度不會保存。可到日誌「存檔」匯入或重新開始',
   newer: '存檔來自較新的版本，原檔已保留，本次進度不會保存。請重新整理頁面再試',
@@ -29,7 +30,8 @@ export const NOTICE = {
 
 // 「存檔」分頁裡的完整說明；上面的是畫面中央一閃而過的短句
 const DETAIL = {
-  ...NOTICE, blocked: STORAGE_NOTICE.zh,
+  ...NOTICE, blocked: STORAGE_NOTICE.zh + '如果原本有進度，請重新整理頁面再試。',
+  unread: '暫時讀不到舊存檔。為了保留原進度，目前沒有建立新存檔。請重新整理頁面再試，讀到後就能接續。這次的進度不會保存，關閉或重新整理分頁後就會消失。',
   damaged: '存檔內容毀損，讀不出來，原檔已保留。這次的進度不會保存，關閉或重新整理分頁後就會消失，請用匯出備份保存。要恢復保存，請匯入備份或重新開始。',
   newer: '存檔來自較新的版本，這個頁面讀不懂，原檔已保留。請重新整理頁面，取得最新版本後就能接續。這次的進度不會保存，請用匯出備份保存。',
 };
@@ -44,7 +46,7 @@ export async function openFloorSave({ storage, now, hold, notify = () => {}, ...
     let bad = false; try { bad = !sound(JSON.parse(text)); } catch { bad = true; }
     if (bad && store.getItem(k + '.damaged') === null) store.setItem(k + '.damaged', text);
   }
-  return Object.assign(store, { problem: () => { const i = store.info(), code = i.trouble || (i.damaged ? 'damaged' : ''); return code ? DETAIL[code === 'damaged' && i.newer ? 'newer' : code] : ''; } });
+  return Object.assign(store, { problem: () => { const i = store.info(), code = i.trouble || (i.damaged ? 'damaged' : i.lost); return code ? DETAIL[code === 'damaged' && i.newer ? 'newer' : code] : ''; } });
 }
 
 /** 累積經驗值；等級由 combat.js 的 growthAt 從它算出，不另外存 */

@@ -96,6 +96,11 @@ def run(context, url, out, phone):
         page.wait_for_function("__f085.store.problem().includes('另一個分頁')", timeout=10000)
         page.evaluate("(__f085.wallet.add(-1), __f085.store.flush())")
         assert data(page)["f085.col"] == new, "old tab overwrote the new one"
+        page.evaluate("(() => { const j = __f085.journal; j.tab = 'save'; j.toggle(true); })()")
+        page.locator("#journal .save textarea").fill(text)
+        page.locator('#journal [data-save="import"]').click()  # 會蓋掉較新的進度，先再問一次
+        assert "另一個分頁有較新的進度" in page.locator("#journal .save [role=status]").inner_text() and data(page)["f085.col"] == new, "import did not ask"
+        assert page.locator('#journal [data-save="import"]').inner_text() == "確定匯入"
         page.close()
         assert data(other)["f085.col"] == new
         page = other

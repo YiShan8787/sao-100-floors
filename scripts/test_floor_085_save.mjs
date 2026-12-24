@@ -13,7 +13,8 @@ import { TOOLS_KEY } from '../docs/demos/floor-085/tools.js';
 
 const box = (start = {}) => {
   const map = new Map(Object.entries(start));
-  return { map, full: false, writes: 0, get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null, getItem: (k) => map.get(k) ?? null,
+  return { map, full: false, writes: 0, stuck: '', get length() { return map.size; }, key: (i) => [...map.keys()][i] ?? null,
+    getItem(k) { if (k === this.stuck) throw new Error('暫時讀不到'); return map.get(k) ?? null; },
     setItem(k, v) { if (this.full) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' }); this.writes++; map.set(k, String(v)); }, removeItem: (k) => map.delete(k) };
 };
 const now = () => new Date('2026-01-02T03:04:05Z');
@@ -72,7 +73,7 @@ test('Boss 戰中不寫入進度；戰前的變動、設定與主角照存；結
 test('不能使用儲存（私密模式）：遊戲照玩，只提示一次', async () => {
   const no = () => { throw new Error('SecurityError'); }, { store, told, clock } = await open({ length: 0, key: no, getItem: no, setItem: no, removeItem: no });
   const w = createWallet(store); w.add(5); clock.run(); w.add(5); clock.run(); store.flush();
-  assert.equal(store.getItem(KEYS.col), '1630'); assert.deepEqual(told, [NOTICE.blocked]); assert.equal(store.problem(), STORAGE_NOTICE.zh);
+  assert.equal(store.getItem(KEYS.col), '1630'); assert.deepEqual(told, [NOTICE.blocked]); assert.ok(store.problem().startsWith(STORAGE_NOTICE.zh)); assert.match(store.problem(), /重新整理/);
 });
 
 test('空間不足：進度留在記憶體，有空間後自動補存', async () => {
@@ -134,3 +135,39 @@ test('bufferSave：直接接在第 24 層的存檔前面也能用', async () => 
   const s = box(), clock = timers(), store = bufferSave(await open24({ storage: s, now }), { timers: clock });
   store.setItem('floor-024:hero', 'asuna'); clock.run(); assert.equal((await open24({ storage: s })).getItem('floor-024:hero'), 'asuna');
 });
+
+test('第一次搬舊鍵時背包暫時讀不到：只切換日夜也不會建立存檔；提示重新整理，匯出說明不完整；重開後背包還在', async () => {
+  const s = box({ [KEYS.bag]: '{"wet_leaf":3}', [KEYS.col]: '99' }); s.stuck = KEYS.bag;
+  const { store, told, clock } = await open(s); assert.match(store.problem(), /讀不到.*重新整理/, '一開始就說');
+  store.setItem(KEYS.night, '1'); clock.run(); assert.equal(s.writes, 0); assert.deepEqual(told, [NOTICE.unread]); assert.match(NOTICE.unread, /重新整理/);
+  const p = new SavePanel(store, { reload: () => assert.fail('不該重新載入') }); p.act('export', ''); assert.match(p.note, /不完整/); assert.equal(JSON.parse(p.text).data[KEYS.night], '1');
+  s.stuck = ''; assert.equal(createBag((await open(s)).store).count('wet_leaf'), 3); assert.equal(stored(s)[KEYS.col], '99');
+});
+
+test('存檔本身暫時讀不到：請玩家重新整理，匯出說明不完整', async () => {
+  const a = box(), first = await open(a); first.store.setItem(KEYS.col, '500'); first.store.flush(); const was = a.getItem(FILE.saveKey); a.stuck = FILE.saveKey;
+  const { store, clock } = await open(a); store.setItem(KEYS.col, '1'); clock.run(); assert.match(store.problem(), /重新整理/); assert.match(NOTICE.blocked, /重新整理/);
+  const p = new SavePanel(store); p.act('export', ''); assert.match(p.note, /不完整/); a.stuck = ''; assert.equal(a.getItem(FILE.saveKey), was);
+});
+
+test('第 24 層：搬舊鍵時一個讀不到或空間不足，這段期間的進度與舊進度都不會互相蓋掉', async () => {
+  const old = { 'floor-024:bag': 'old bag', 'floor-024:wallet': '100' }, s = box(old); s.stuck = 'floor-024:bag';
+  const save = await open24({ storage: s, now }); assert.equal(save.getItem('floor-024:wallet'), '100'); assert.throws(() => save.getItem('floor-024:bag'));
+  assert.throws(() => save.setItem('floor-024:wallet', '1')); assert.deepEqual(Object.fromEntries(s.map), old);
+  s.stuck = ''; assert.equal((await open24({ storage: s, now })).getItem('floor-024:bag'), 'old bag');
+  const t = box(old); t.full = true; const b = await open24({ storage: t, now }); assert.equal(b.getItem('floor-024:wallet'), '100');
+  t.full = false; b.setItem('floor-024:wallet', '150'); assert.equal((await open24({ storage: t, now })).getItem('floor-024:wallet'), '150');
+});
+
+test('別的分頁有較新的進度時，匯入與重新開始都先再問一次；沒有時匯入照舊一次完成', async () => {
+  for (const kind of ['import', 'reset']) {
+    const s = box(), a = await open(s), b = await open(s); let loads = 0; const p = new SavePanel(a.store, { reload: () => loads++ }), text = a.store.exportText();
+    if (kind === 'reset') { p.act(kind, text); assert.match(p.note, /再按一次/); assert.doesNotMatch(p.note, /另一個分頁/); }
+    b.store.setItem(KEYS.col, '500'); b.store.flush();
+    p.act(kind, text); assert.match(p.note, /另一個分頁.*較新.*再按一次/); assert.equal(loads, 0); assert.equal(stored(s)[KEYS.col], '500'); assert.match(p.html(), kind === 'import' ? /確定匯入/ : /確定重新開始/);
+    p.act(kind === 'import' ? 'export' : 'import', text); assert.equal(loads, 0, '改按別的，不算確認'); p.act(kind, text); assert.equal(loads, 0);
+    p.act(kind, text); assert.equal(loads, 1); assert.deepEqual(stored(s), {});
+  }
+});
+
+test('本層寫入的名稱都以 f085. 開頭', () => { for (const name of Object.values(KEYS)) assert.ok(name.startsWith('f085.'), name); });
