@@ -1,9 +1,14 @@
 // 第 85 層魔物受擊白閃：加在材質原有的著色之後，夜晚的亮邊不會因為被打過一下就消失
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as T from '../docs/demos/floor-041/three.module.min.js';
-import { Fight } from '../docs/demos/floor-085/fight.js';
 import { lightBeast } from '../docs/shared/anime/people-light.js';
+
+// 頁面的 importmap 把 'three' 指到第 41 層那一份，這裡照做
+const at = (path) => new URL('../docs/demos/' + path, import.meta.url).href;
+registerHooks({ resolve: (name, ctx, next) => (name === 'three' ? { url: at('floor-041/three.module.min.js'), shortCircuit: true } : name.startsWith('three/addons/') ? { url: at('floor-010/vendor/' + name.slice(13)), shortCircuit: true } : next(name, ctx)) });
+const { Fight } = await import('../docs/demos/floor-085/fight.js');
 
 const shader = () => ({ uniforms: {}, vertexShader: '', fragmentShader: 'void main(){\n#include <opaque_fragment>\n}' });
 function hit(material) {
