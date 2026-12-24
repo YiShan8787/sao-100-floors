@@ -23,6 +23,7 @@ import { stepSurface, SFX_KINDS } from '../docs/demos/floor-085/sfx.js';
 import { Quest, parseSave, freshState, SAVE_KEY, SAVE_VERSION, STEPS, SPOTS, SLUICE, onRidge, FLAGS } from '../docs/demos/floor-085/quest.js';
 import { zoneTrack, TRACKS } from '../docs/demos/floor-085/audio.js';
 import { FLOOR, NODES, LAKE, RIDGE, ROUTE, heightAt, walkable, inDisc, pointInPoly, signedDist, routeDist, routeLength, lanternSpots, nearestNode, WATER_LEVEL } from '../docs/demos/floor-085/data.js';
+import { canClimb, groundAt } from '../docs/demos/floor-085/ground.js';
 
 const DIR = 'docs/demos/floor-085';
 let n = 0;
@@ -767,5 +768,32 @@ test('介面擺放：空位時放在原位，被擋住就移到最近的空位�
   const wall = box(0, 0, 400, 60), s = freeSpot(100, 40, [wall], 400, 300, 12);
   assert.ok(s.hit === 0 && s.x === 150 && s.y > 60 && s.y < 70);
   assert.ok(freeSpot(100, 40, [box(0, 0, 400, 300)], 400, 300, 12).hit > 0);
+});
+
+// 穿模：腳下高度與碰撞（實際畫面的比對在 browser_floor_085_clip.py）
+await test('隔著格線的牆也擋得住，每個方向都一樣', () => {
+  for (const edge of [4, 16, -32, 48]) for (const flip of [false, true]) {
+    const c = new Collider(), at = (u, v) => (flip ? [v, u] : [u, v]);
+    c.addBox(...at(edge + 0.5, 2), ...at(0.499, 3)); // 牆面貼著格線，站的人在鄰格
+    assert.ok(c.blocked(...at(edge - 0.2, 2), 0.4), `格線 ${edge}`); assert.ok(!c.blocked(...at(edge - 0.5, 2), 0.4));
+  }
+  const c = new Collider(); c.addCircle(16.3, 16.3, 0.25, 'a'); assert.ok(c.blocked(15.9, 15.9)); assert.equal(c.hit(15.9, 15.9, 0.4, new Set(['b'])), null);
+});
+await test('腳站在地坪上，不沉進地形', () => {
+  const at = (id) => NODES.find((n) => n.id === id), hall = at('hall'), hh = heightAt(hall.x, hall.y), room = at('sluice');
+  assert.ok(Math.abs(groundAt(hall.x + 5, hall.y) - hh - 0.65) < 1e-6); assert.ok(Math.abs(groundAt(hall.x, hall.y + 25) - hh - 0.42) < 1e-6);
+  assert.ok(Math.abs(groundAt(room.x + 10, room.y) - heightAt(room.x, room.y) - 0.35) < 1e-6); assert.equal(groundAt(0, 0), 0.96);
+  assert.ok(groundAt(88, -110) < -4, '離湖的低地不墊高到水面');
+});
+await test('陡坡走不上去；主線來回都走得過', () => {
+  let steep = 0;
+  for (const low of [false, true]) { globalThis.__f085LowSpec = low;
+    for (let x = -230; x < 120; x += 7.3) for (let y = 1180; y < 1500; y += 7.1) for (const [dx, dy] of [[0.1, 0], [0, 0.1]]) {
+      if (!canClimb(x, y, x + dx, y + dy) || !canClimb(x + dx, y + dy, x, y)) steep++;
+    }
+    for (let i = 0; i + 1 < ROUTE.length; i++) { const a = ROUTE[i], b = ROUTE[i + 1], n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.2);
+      for (let k = 0; k < n; k++) { const p = [a.x + (b.x - a.x) * k / n, a.y + (b.y - a.y) * k / n], q = [a.x + (b.x - a.x) * (k + 1) / n, a.y + (b.y - a.y) * (k + 1) / n]; assert.ok(canClimb(...p, ...q) && canClimb(...q, ...p), `主線 (${p.map(Math.round)}) 走得過`); } }
+  }
+  delete globalThis.__f085LowSpec; assert.ok(steep > 50);
 });
 console.log(`# ${n} tests passed`);

@@ -4,6 +4,7 @@ import * as T from '../floor-041/three.module.min.js';
 import { BOSS_COL } from './drops.js';
 import { EarlyTap, PlayerCombat, PLAYER, STATUS, FOE_STATS, foeDamageMul, dealDamage, Trihead, TRIHEAD, angDiff , FOE_BODY, foeExp, bossExp, rollShare } from './combat.js';
 import { rollWay } from '../floor-024/roll.js';
+import { groundAt } from './ground.js';
 import { NODES, heightAt, walkable , WATER_LEVEL } from './data.js';
 
 const IMPACT = 0.5; // 攻擊動作片段中的命中點比例
@@ -242,7 +243,7 @@ export class Fight {
           f.st = 'windup'; f.tt = S.tele; face();
           const a = f.acts.Attack, dur = a.getClip().duration;
           this.foes.play(f, 'Attack', 0.1); a.timeScale = (dur * IMPACT) / S.tele;
-          const r = this.ringFor(f, true); if (r) { r.g.scale.setScalar(S.reach); r.g.position.set(f.x, heightAt(f.x, f.y) + 0.15, -f.y); }
+          const r = this.ringFor(f, true); if (r) { r.g.scale.setScalar(S.reach); r.g.position.set(f.x, groundAt(f.x, f.y) + 0.15, -f.y); }
         } else {
           face();
           let vx = px - f.x, vy = py - f.y; const L = Math.hypot(vx, vy) || 1; vx /= L; vy /= L;
@@ -277,14 +278,14 @@ export class Fight {
       }
       let dyaw = f.yaw - f.g.rotation.y; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw));
       f.g.rotation.y += dyaw * Math.min(1, dt * 6);
-      f.g.position.set(f.x, f.trough ? heightAt(f.x, f.y) - 0.1 : Math.max(heightAt(f.x, f.y), WATER_LEVEL - 0.6), -f.y); // 淺灘涉水：不沉到湖底
+      f.g.position.set(f.x, f.trough ? heightAt(f.x, f.y) - 0.1 : groundAt(f.x, f.y), -f.y); // 淺灘涉水：不沉到湖底
       f.mixer.update(dt);
     }
     // 魔物血條（最近攻擊的目標）
     this.lastFoeT = (this.lastFoeT || 0) - dt;
     const lf = this.lastFoe;
     if (lf && this.lastFoeT > 0 && lf.st !== 'dead' && lf.g.visible) {
-      wp.set(lf.x, heightAt(lf.x, lf.y) + FOE_BODY[lf.kind].top, -lf.y);
+      wp.set(lf.x, groundAt(lf.x, lf.y) + FOE_BODY[lf.kind].top, -lf.y);
       const s = this.screen(wp, {});
       this.el.foe.style.display = s.ok ? 'block' : 'none';
       this.el.foe.style.transform = `translate(${s.x - 50}px, ${s.y}px)`;
@@ -309,7 +310,7 @@ export class Fight {
   }
   puff(f) {
     const p = this.puffs.find((q) => q.t > 1) || this.puffs[0];
-    p.t = 0; p.m.position.set(f.x, heightAt(f.x, f.y) + 1, -f.y); p.m.visible = true;
+    p.t = 0; p.m.position.set(f.x, groundAt(f.x, f.y) + 1, -f.y); p.m.visible = true;
   }
 
   // ── Boss ──

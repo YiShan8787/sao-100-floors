@@ -8,7 +8,8 @@ import { createWallet, createVendorShop, createTutorialLock, ShopUI } from './sh
 import { Life } from './life.js';
 import * as T from '../floor-041/three.module.min.js';
 import { NODES, ZONE_RADIUS, heightAt, nearestNode, walkable, WATER_LEVEL, LAKE, signedDist } from './data.js';
-import { CAVE_BOX, buildTerrain, buildRoute, buildMist, buildLanternFlowers } from './nature.js';
+import { CAVE_BOX, canClimb, groundAt, solidify } from './ground.js';
+import { buildTerrain, buildRoute, buildMist, buildLanternFlowers } from './nature.js';
 import { StaticShadows, FarBuildings, FarFolk, FogCull, chunk } from './static-batch.js';
 import { loadEnv, terrainMaterial, worldMaterial, Trees, Grass, buildProps, buildTunnel, buildWater, LampLights, mergeGeos, GRASS_HOLES } from './dress.js';
 import { glowTexture } from './kit.js';
@@ -275,6 +276,7 @@ const flies = (() => {
 })();
 const zones = buildZones(scene, collider);
 const cave = buildCave(scene, collider, env.ground);
+solidify(scene, collider, blds.placed.filter((b) => b.kind !== 'grotto'), () => new T.Matrix4()); // 魔物擺放之前
 pieces.find((p) => p.list.includes(hallSet.meshes[0])).list.push(cave.swirl); // 石廳的漩渦跟石廳一起顯示
 const street = []; // 街邊燈籠、藤籃與花：跟其他小道具用同一個可見距離（手機）
 const small = []; // 霧林道的樹根與路樁：140 公尺外只剩兩三個像素又隔著霧，不畫（手機）
@@ -343,15 +345,15 @@ const hud = new Hud({ onTravel: (n) => travel(n), store });
 const quest = new Quest(store);
 const music = new Music(document.getElementById('mutebtn'), store);
 const ok = (x, y) => walkable(x, y) && !collider.blocked(x, y, 0.4);
+const step = (nx, ny) => ok(nx, ny) && canClimb(state.x, state.y, nx, ny);
 function tryMove(nx, ny) {
-  if (ok(nx, ny)) { state.x = nx; state.y = ny; }
-  else if (ok(nx, state.y)) state.x = nx;
-  else if (ok(state.x, ny)) state.y = ny;
+  if (step(nx, ny)) { state.x = nx; state.y = ny; }
+  else if (step(nx, state.y)) state.x = nx;
+  else if (step(state.x, ny)) state.y = ny;
 }
 // 翻滾時劍放平，伸出約 1.5 公尺：滾動方向（turn 度，左為正）的右邊沒有空間就回報
 const tight = (turn) => { const a = state.yaw - turn * Math.PI / 180 + Math.PI / 2; return [0.7, 1, 1.3, 1.55].some((r) => collider.blocked(state.x + Math.sin(a) * r, state.y + Math.cos(a) * r, 0.05)); };
 // 腳下的高度，以及身體朝向（turn 度，左為正）前後 0.7 公尺的坡度：在斜坡上翻滾時身體跟著傾斜。只有一邊高低不同是台階邊緣，不算斜坡
-const groundAt = (x, y) => Math.max(heightAt(x, y), WATER_LEVEL - 0.6, deckAt(x, y), plazaTop(x, y));
 const slope = (turn) => { const a = state.yaw - turn * Math.PI / 180, x = Math.sin(a) * 0.7, y = Math.cos(a) * 0.7; const h = groundAt(state.x, state.y), up = groundAt(state.x + x, state.y + y) - h, down = h - groundAt(state.x - x, state.y - y); return up * down > 0 ? Math.max(-0.6, Math.min(0.6, (up + down) / 1.4)) : 0; };
 let hallDim = 0;
 const fight = new Fight({ scene, camera, foes, boss, player, state, hud, music, quest, lowSpec, tryMove, heading: moveAngle,
@@ -373,7 +375,7 @@ if (hero) for (const [k, run] of [['attack', () => hero.attack()], ['skill', (id
 for (const f of foes.list) f.g.traverse((o) => { if (o.isMesh) lightBeast(o.material); });
 if (hero) for (const p of hero.party()) hero.loaded(p.id).then((h) => lightPeople(h.holder)).catch(() => {});
 // 音速衝擊鍵（L）的特寫：先停住戰鬥、喊出招式名，再出招（burst.js，共用 docs/shared/burst）
-const burst = hero ? createHeroBurst({ fight, hero, foes, boss, state, collider, heightAt, canvas: renderer.domElement }) : null;
+const burst = hero ? createHeroBurst({ fight, hero, foes, boss, state, collider, heightAt: groundAt, canvas: renderer.domElement }) : null;
 // 翻滾的起步、背著地與起身：各一次腳步聲與少量塵土或水花。每次 [走到幾成、幾團]
 const rollDust = createRollDust(scene, { calm: still.matches }), CONTACTS = [[0, 3], [0.3, 4], [0.77, 3]];
 let rolledTo = 0;
@@ -400,7 +402,7 @@ const bag = { ...bag0, add: (item, n) => { const ok = bag0.add(item, n); if (ok 
 for (const it of bag0.list()) if (codexKindOf(it.id)) quest.unlock(codexKindOf(it.id), it.id);
 for (const id of hud.discovered) quest.unlock('zones', id);
 if (quest.flag('flag_f085_trihead_defeated')) quest.unlock('monsters', 'boss');
-const loot = new Loot(scene, { bag, sfx, hud, heightAt });
+const loot = new Loot(scene, { bag, sfx, hud, heightAt: groundAt });
 fight.onDrop = (kind, x, y) => loot.drop(rollDrops(kind), x, y);
 fight.onBossDrop = () => { wallet.add(BOSS_COL); const l = rollDrops('boss'); for (const d of l) bag.add(d.item, d.n); if (l.length) sfx.play('pickup'); return l.map((d) => ({ ...d, name: ITEMS[d.item].name })); };
 const journal = new Journal(quest, sfx, bag, new SavePanel(store, { busy: () => fight.bossBusy }));
@@ -461,21 +463,10 @@ fight.lines = bossLines;
 let lifePrompt = false;
 let returnSeen = store.getItem(KEYS.returnSeen) === '1';
 let stepPhase = 0;
+const TALL = new Set(['cliff', 'ruin', 'grotto']);
+let camRoom = 99;
+const foot = { x: 1e9, y: 0, h: 0, off: 0 };
 
-// R22 QA：拱橋橋面（每節 5.2×8 m、面高 0.9）：站上去時腳踩橋面，不陷進去
-let decks = null;
-// 轉移門廣場三層台階（set-pieces.js）：站在台階上時腳底要貼台面，不能沒入石板
-let plazaG;
-function plazaTop(x, y) {
-  plazaG ??= scene.getObjectByName('plaza') || null; if (!plazaG) return -1e9;
-  const r = Math.hypot(x - plazaG.position.x, y + plazaG.position.z);
-  return r < 9.5 ? plazaG.position.y + 0.96 : r < 16 ? plazaG.position.y + 0.84 : r < 23.5 ? plazaG.position.y + 0.72 : -1e9;
-}
-function deckAt(x, y) {
-  decks ||= blds.placed.filter((b) => b.kind === 'bridge').map((b) => ({ x: b.x, y: b.y, h: b.g.position.y + 0.9, c: Math.cos(b.g.rotation.y), s: Math.sin(b.g.rotation.y) }));
-  for (const d of decks) { const dx = x - d.x, dz = -(y - d.y), lx = dx * d.c - dz * d.s, lz = dx * d.s + dz * d.c; if (Math.abs(lx) < 2.6 && Math.abs(lz) < 4.05) return d.h; }
-  return -1e9;
-}
 function travel(n) {
   const off = n.id === 'nidrat' ? 14 : n.id === 'hall' ? 18 : 6;
   // 落點：節點往路線來向退一些
@@ -617,8 +608,8 @@ let photoEstimate = null;
 const triOf = (o) => { let n = 0; o?.traverse((m) => { if (m.isMesh && m.geometry) n += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3; }); return n; };
 const photo = hero ? createFloorPhoto({
   renderer, scene, camera, render: () => post.render(scene, camera), player, hero,
-  ground: (x, z) => Math.max(heightAt(x, -z), WATER_LEVEL - 0.6, deckAt(x, -z), plazaTop(x, -z)),
-  free: (x, z) => ok(x, -z) && Math.abs(Math.max(heightAt(x, -z), deckAt(x, -z), plazaTop(x, -z)) - player.position.y) < 0.8,
+  ground: (x, z) => groundAt(x, -z),
+  free: (x, z) => ok(x, -z) && Math.abs(groundAt(x, -z) - player.position.y) < 0.8,
   level: () => (lowSpec ? 'phone' : 'laptop'),
   notify: (text) => hud.flash(text),
   canShoot() {
@@ -810,8 +801,11 @@ function frame() {
   if (!returnSeen && quest.flag('flag_f085_trihead_defeated') && Math.hypot(state.x, state.y) < 60) {
     returnSeen = true; store.setItem(KEYS.returnSeen, '1'); bossLines.group('return');
   }
-  const gh = heightAt(state.x, state.y);
-  const ph = groundAt(state.x, state.y);
+  // 踩上或踏下一階時身體在幾格內補上高度差；傳送直接落地
+  { const h = groundAt(state.x, state.y), far = Math.hypot(state.x - foot.x, state.y - foot.y), d = foot.h - h;
+    foot.off = far > 3 ? 0 : (Math.abs(d) > 0.05 + far * 1.2 && Math.abs(d) < 1.2 ? foot.off + d : foot.off) * Math.exp(-dt * 16);
+    Object.assign(foot, { x: state.x, y: state.y, h }); }
+  const ph = foot.h + foot.off;
   if (!photo?.busy) {
   player.position.set(state.x, ph + (!hero && mag > 0.08 && !fight.roll ? Math.abs(Math.sin(t * 10)) * 0.06 : 0), -state.y);
   player.rotation.y = -state.yaw;
@@ -820,11 +814,16 @@ function frame() {
   }
   // 鏡頭
   // 鏡頭被地形擋住時往角色拉近（谷道、岩壁）
+  // 背後是崖壁、石門或圓廳外牆：鏡頭停在牆前並抬高往下看，不進岩石裡；離開牆邊後慢慢退回原距離
+  const bx = -Math.sin(state.camYaw), by = -Math.cos(state.camYaw); let room = state.dist * Math.cos(state.pitch);
+  for (let s = 0.2; s < room; s += 0.3) if (collider.hit(state.x + bx * s, state.y + by * s, 0.25, TALL) || collider.over?.hit(state.x + bx * s, state.y + by * s, 0.25)) { room = Math.max(0.3, s - 0.3); break; }
+  camRoom = Math.min(room, camRoom + dt * 8);
+  const reach = Math.min(state.dist, camRoom / Math.cos(state.pitch)), lift = (state.dist - reach) * 0.35;
   let cx, cy, ch;
-  for (let d = state.dist; ; d -= 0.75) {
+  for (let d = reach; ; d -= 0.75) {
     const cd = d * Math.cos(state.pitch);
     cx = state.x - Math.sin(state.camYaw) * cd; cy = state.y - Math.cos(state.camYaw) * cd;
-    ch = ph + 1.6 + d * Math.sin(state.pitch);
+    ch = ph + 1.6 + lift + d * Math.sin(state.pitch);
     if (d <= 2.5 || meshTop(cx, cy) + 0.8 < ch) break;
   }
   ch = Math.max(ch, meshTop(cx, cy) + 0.8);
@@ -841,7 +840,7 @@ function frame() {
       const bodies = [];
       for (const f of foes.list) {
         if (!f.g.visible || Math.hypot(f.x - state.x, f.y - state.y) > L + 4) continue;
-        const h = heightAt(f.x, f.y), CAP = { treefolk: [1.1, 3.4], crab: [1.0, 2.0], freshcrab: [1.0, 2.0], mushroom: [0.8, 1.4] }, [r, top] = CAP[f.kind] || CAP.mushroom;
+        const h = groundAt(f.x, f.y), CAP = { treefolk: [1.1, 3.4], crab: [1.0, 2.0], freshcrab: [1.0, 2.0], mushroom: [0.8, 1.4] }, [r, top] = CAP[f.kind] || CAP.mushroom;
         bodies.push({ capsules: [{ a: { x: f.x, y: h + r * 0.5, z: -f.y }, b: { x: f.x, y: h + top, z: -f.y }, radius: r }] });
       }
       if (boss.g.visible && !boss.g.userData.gone && Math.hypot(boss.x - state.x, boss.y - state.y) < L + 10) bodies.push({ capsules: [{ a: { x: boss.x, y: boss.g.position.y + 2, z: -boss.y }, b: { x: boss.x, y: boss.g.position.y + 8, z: -boss.y }, radius: 3.4 }] });
@@ -851,6 +850,7 @@ function frame() {
       }
     }
   }
+  blds.dark.material.opacity = Math.max(0, Math.min(1, (Math.hypot(camera.position.x - blds.dark.position.x, camera.position.z - blds.dark.position.z) - 9) / 6)); blds.dark.visible = blds.dark.material.opacity > 0; // 走近石門：漆黑的門洞淡出，露出後面的路
   camera.position.set(cx, ch, -cy);
   camera.lookAt(state.x, ph + 1.5, -state.y);
   if (burst?.cutting) burst.aim(camera, ph); // 特寫鏡頭
@@ -974,7 +974,7 @@ window.__f085 = {
   scene, renderer, camera, state, place: (x, y, yaw) => { state.x = x; state.y = y; state.yaw = state.camYaw = yaw; },
   travel: (id) => travel(NODES.find((n) => n.id === id || n.n === id)), setNight, hud,
   hero, burst, switchHero, photo, photoEstimate: () => photoEstimate, sylvern, collider, foes, boss, blds, fight, story, quest, music, sfx, journal, bag, loot, bossLines, shop, shopUI, wallet, store, life, LIFE_DATA, tools, potions, usePotion,
-  blocked: (x, y) => collider.blocked(x, y, 0.4),
+  blocked: (x, y) => collider.blocked(x, y, 0.4), ground: groundAt, canClimb,
   get gameTime() { return gameTime; },
   get quality() { return { level, trim, scale: dynres.scale, ratio: renderer.getPixelRatio(), fixed: fixedLevel, ...look }; },
   post, perf: () => ({ ...stats(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, trees: forest.total, flowers: flowers.count, foes: foes.list.length, buildings: blds.placed.length, colliders: collider.count, buildMs: Math.round(buildMs) }),

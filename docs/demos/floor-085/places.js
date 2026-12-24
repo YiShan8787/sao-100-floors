@@ -167,18 +167,21 @@ export function buildCave(scene, col, ground) {
   for (let i = 0; i < 14; i++) {
     const a = r() * 6.28, d = 9 + r() * 6, x = g7.x + Math.cos(a) * d, y = g7.y + Math.sin(a) * d;
     if (routeDist(x, y) < 8 || globalThis.__f085LowSpec) continue; // budget-by-scene：手機石窟拿掉舊岩塊（由 grotto-gate-kit 取代）
-    k.add(G.dodec, '#6f6c66', x, H(x, y) + 1, -y, r(), r(), 0, 3 + r() * 3);
+    const s = 3 + r() * 3;
+    k.add(G.dodec, '#6f6c66', x, H(x, y) + 1, -y, r(), r(), 0, s);
+    col.addCircle(x, y, s * 0.95, 'rock');
   }
   // 谷道上方的石拱，營造洞窟感
   // （已移除：谷道上方的深色石拱，在行走時壓住畫面上緣）
   void arch;
   // 水流機關房：圓形石室（主槽、導板、拉桿與石脊見 story.js）
-  const sh = H(s8.x, s8.y);
+  const sh = H(s8.x, s8.y), ways = [g7, h9].map((n) => Math.atan2(n.y - s8.y, n.x - s8.x));
   k.add(new T.CylinderGeometry(20, 20, 0.5, 28), '#d2c9b4', s8.x, sh + 0.1, -s8.y);
   for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * 6.28; if (i % 10 === 2) continue;
+    const a = (i / 20) * 6.28; if (ways.some((w) => Math.abs(Math.atan2(Math.sin(a - w), Math.cos(a - w))) < 0.33)) continue; // 路線進出的兩個方向留門
     // 低矮石欄（原 8 公尺高牆在鏡頭上緣形成深色板塊）
     k.add(G.box, '#d8cfba', s8.x + Math.cos(a) * 20, sh + 1.2, -(s8.y + Math.sin(a) * 20), 0, a - Math.PI / 2, 0, 6.6, 2.4, 1.2);
+    col.addBox(s8.x + Math.cos(a) * 20, s8.y + Math.sin(a) * 20, 3.3, 0.6, a + Math.PI / 2, 'wall');
   }
   // 三頭漩渦圓形石廳：地坪基座、中央漩渦池
   const hh = H(h9.x, h9.y);

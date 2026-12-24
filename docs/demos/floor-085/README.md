@@ -127,6 +127,7 @@ three.js 沿用第 041 層的 r170 模組，GLTFLoader 沿用第 010 層 vendor�
 ```sh
 node scripts/test_floor_085.mjs          # 資料、幾何、戰鬥、任務、掉落、商販、生活技能、模型大小
 python scripts/browser_floor_085.py      # 瀏覽器測試（msedge）；加 --shots DIR 輸出截圖
+python scripts/browser_floor_085_clip.py                    # 穿模：主角走得到的每一點對照畫面上的面，三位主角實際走、跑、翻滾撞牆，任務點與採集點都到得了；--area rest 檢查石窟以外
 python scripts/browser_floor_085_sweep.py --view desktop   # 九區各轉八個方向的整幀上限；另有 portrait、landscape、message（提示訊息）、boss（Boss 戰介面不重疊），--hero 換主角，--part 1/2 分半跑
 node scripts/test_floor_085_phone.mjs    # 走跑步態、聲音啟用與背景暫停
 python scripts/browser_floor_085_phone.py --part turn      # 手機轉向；另有 panels（橫式各面板點得到）、walk（實際速度），--browser webkit|chromium

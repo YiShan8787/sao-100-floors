@@ -76,7 +76,8 @@ async function loadOne(entry, low) {
 export async function createHero(player, { low = false, prefer = 'kirito' } = {}) {
   fit();
   const cache = new Map();
-  let cur = null, last = null, move = null, moveT = 0, narrow = 0, grade = 0, loose = 0, owed = 0, combo = 0, want = null;
+  let cur = null, last = null, move = null, moveT = 0, narrow = 0, grade = 0, loose = 0, owed = 0, combo = 0, want = null, rolled = null;
+  let self = null;
   const listeners = new Set();
   const fetch = (entry) => { let p = cache.get(entry.id); if (!p) { p = loadOne(entry, low); cache.set(entry.id, p); p.catch(() => cache.delete(entry.id)); } return p; };
   // 切換：新角色載入完成前畫面維持原角色；連按時只換到最後選的那位。位置與朝向在 player 上，血量在 fight.pc，都不受影響。
@@ -85,11 +86,18 @@ export async function createHero(player, { low = false, prefer = 'kirito' } = {}
     want = entry.id;
     const h = await fetch(entry);
     if (want !== entry.id || cur === h) return cur;
-    if (cur) cur.holder.removeFromParent();
+    if (cur) { settle(); cur.holder.removeFromParent(); }
     player.add(h.holder); cur = h; last = null; move = null; combo = 0;
     h.gait.reset({ ...bodyOf(), mode: 'walk' });
     for (const f of listeners) f(entry.id);
     return h;
+  }
+  // 換下場的人先把翻滾做完、收劍、頭髮放回原位：姿勢程式只在翻滾收尾時放回劍側鎖骨，半途換人再換回來手臂會卡在翻滾的樣子
+  function settle() {
+    if (rolled) for (let share = rolled.share; share < 1;) { share = Math.min(1, share + 0.1); self.update(1 / 60, { roll: { ...rolled, share } }); }
+    move = null; self.update(1 / 60, { fighting: true }); self.update(1 / 60);
+    if (cur.hair) for (const { bone, rest } of cur.hair.chains) bone.quaternion.copy(rest);
+    loose = owed = 0; rolled = null;
   }
   // 第 24 層 gait 的方位：前方 = (-cos yaw, +sin yaw)；換算成第 85 層玩家的 rotation.y
   const bodyOf = () => ({ x: player.position.x, y: player.position.y, z: player.position.z, yaw: player.rotation.y - Math.PI / 2 });
@@ -107,7 +115,7 @@ export async function createHero(player, { low = false, prefer = 'kirito' } = {}
     const a = -player.rotation.y - (over?.turn ?? 0) * Math.PI / 180, x = Math.sin(a), z = -Math.cos(a);
     hair.sway.tumble(over && over.over > 0.2 ? player.position.y : null, (px, pz) => grade * ((px - player.position.x) * x + (pz - player.position.z) * z));
   }
-  return {
+  self = {
     get id() { return cur.entry.id; },
     get name() { return cur.entry.name; },
     // 合照（group-photo-floor.js）：目前主角與其他角色的模型、姿勢程式與劍
@@ -131,6 +139,7 @@ export async function createHero(player, { low = false, prefer = 'kirito' } = {}
     // roll 是 fight.js 的翻滾進度 { share, back, turn } 或 null；tight(turn) 回答滾動方向旁邊是否有牆，有牆時劍貼身直立；slope(turn) 是身體朝向的坡度
     update(dt, { time = 0, fighting = false, roll = null, tight = () => false, slope = () => 0 } = {}) {
       if (!cur || dt <= 0) return;
+      rolled = roll && { ...roll };
       const b = bodyOf();
       const from = last || b, vx = (b.x - from.x) / dt, vz = (b.z - from.z) / dt; last = b;
       const mode = roll ? 'roll' : fighting || move ? 'combat' : gaitMode(Math.hypot(vx, vz));
@@ -156,4 +165,5 @@ export async function createHero(player, { low = false, prefer = 'kirito' } = {}
       cur.body.updatePose({ time });
     }
   };
+  return self;
 }

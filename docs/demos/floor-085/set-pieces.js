@@ -124,7 +124,7 @@ export function buildPlazaDress(scene, env, lowSpec) {
     }
   }
   const soil = new T.Mesh(mergeGeos(soilG.map((g) => g.toNonIndexed())), new T.MeshLambertMaterial({ color: '#5b4330' }));
-  soil.receiveShadow = true; scene.add(soil); out.push(soil);
+  soil.name = 'plaza-soil'; soil.receiveShadow = true; scene.add(soil); out.push(soil);
   // 目標卡 plaza P1：台階外分簇的白花與黃花（併入同一批花卡，不加繪製呼叫）
   for (const a of [0.18, 0.36, 0.62, 0.8, 1.05, 1.95, 0.95, 1.5 + 0.14, 1.5 - 0.14].map((v) => v * Math.PI)) {
     const cx = Math.cos(a) * 25.6, cy = Math.sin(a) * 25.6, n = 5 + Math.floor(r() * 5), kind = r() < 0.6 ? 'card_flowers_white' : 'card_flowers_yellow';
@@ -303,13 +303,14 @@ export function buildHallDress(scene, env, lowSpec, collider) {
     // 壁柱在跨邊
     const pa = (i / NB) * Math.PI * 2, PP = (d, y) => [h9.x + Math.cos(pa) * d, y, -(h9.y + Math.sin(pa) * d)];
     wk.add(G.box, '#a39d8c', ...PP(RW - 0.2, hh + Math.min(top, 12) / 2), 0, pa + Math.PI / 2, 0, 1.3, Math.min(top, 12), 1.4);
+    collider.addBox(h9.x + Math.cos(a) * (RW + 0.45), h9.y + Math.sin(a) * (RW + 0.45), bw / 2, 0.75, ry, 'ruin'); collider.addBox(h9.x + Math.cos(pa) * (RW - 0.2), h9.y + Math.sin(pa) * (RW - 0.2), 0.65, 0.7, pa + Math.PI / 2, 'ruin');
     // 拱龕（暗）與拱圈
     wk.add(G.box, '#272a2a', ...P(RW - 0.05, hh + 3.6), 0, ry, 0, bw * 0.55, 6.2, 0.2);
     wk.add(new T.TorusGeometry(bw * 0.3, 0.32, 4, 8, Math.PI), '#b4ae9c', ...P(RW - 0.15, hh + 6.7), 0, ry, 0);
     // 簷帶
     if (top > 10) wk.add(G.box, '#9c9685', ...P(RW - 0.3, hh + 9.6), 0, ry, 0, bw, 0.55, 1.0);
     // 斷垣碎塊
-    if (top < 12) wk.add(G.dodec, '#7f7a6c', ...P(RW - 1.6, hh + 0.5), wr(), wr(), 0, 1.2 + wr());
+    if (top < 12) { const s = 1.2 + wr(); wk.add(G.dodec, '#7f7a6c', ...P(RW - 1.6, hh + 0.5), wr(), wr(), 0, s); collider.addCircle(h9.x + Math.cos(a) * (RW - 1.6), h9.y + Math.sin(a) * (RW - 1.6), s, 'rock'); }
   }
   const ruins = wk.mesh(worldMaterial(env.ground.flagstone, 3.2, '#c8c2b4', { vertexColors: true }));
   ruins.name = 'hall-ruin-walls'; ruins.receiveShadow = true; scene.add(ruins); out.push(ruins);
@@ -606,7 +607,7 @@ export function buildPass12Dress(scene, env, lowSpec, terrain) {
     const c = hyd[(r() * hyd.length) | 0];
     for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(), rr = 0.45 + r() * 0.3; k.add(G.ico, c, x + Math.cos(a) * rr, h + 1.0 + r() * 0.3, -(y + Math.sin(a) * rr), 0, 0, 0, 0.4 + r() * 0.1); }
   }
-  const bushes = k.mesh(new T.MeshLambertMaterial({ vertexColors: true, color: '#b4bccb' })); // 目標卡 street R9：籬邊繡球／玫瑰壓暗偏冷（pick.py 確認此網格） bushes.name = 'street-hydrangea-roses'; bushes.castShadow = true; bushes.receiveShadow = true;
+  const bushes = k.mesh(new T.MeshLambertMaterial({ vertexColors: true, color: '#b4bccb' })); bushes.name = 'street-bushes'; // 目標卡 street R9：籬邊繡球／玫瑰壓暗偏冷（pick.py 確認此網格） bushes.name = 'street-hydrangea-roses'; bushes.castShadow = true; bushes.receiveShadow = true;
   scene.add(bushes); out.push(bushes);
   return { bounty: [trail], town: out };
 }

@@ -4,6 +4,8 @@ import * as T from '../floor-041/three.module.min.js';
 import { glb } from './glb.js';
 import { NODES, heightAt, rng } from './data.js';
 import { Kit } from './kit.js';
+import { Collider } from './collide.js';
+import { addShell, addSolid, layTreads } from './ground.js';
 import { mergeMeshes } from './static-batch.js';
 import { GATE_ITEMS, GATE_REANCHOR } from './grotto-gate-data.js';
 import { mergeGeometries } from '../floor-010/vendor/utils/BufferGeometryUtils.js';
@@ -105,6 +107,10 @@ class Placer {
     if (!this.list.has(part)) this.list.set(part, []);
     this.list.get(part).push(m);
   }
+  // 沒有 COL_ 盒的落地件：依畫出來的形狀加碰撞
+  solid(collider, names) {
+    for (const [part, ms] of this.list) if (names.test(part)) for (const m of ms) for (const { geo, mat } of this.kit[part]) if (!mat.transparent) addSolid(collider, geo, m, 'rock');
+  }
   build(scene, tag, { shadow = false } = {}) {
     const out = [];
     for (const [part, ms] of this.list) for (const { geo, mat } of this.kit[part]) {
@@ -160,6 +166,7 @@ export async function loadGateKit(lowSpec, cache) {
 export function buildGrottoCliffs(scene, kit, lowSpec, collider, gate) {
   const P = new Placer(kit);
   for (const [part, x, y, h, ry, sc] of GATE_REANCHOR[lowSpec ? 'mobile' : 'desktop']) P.add(part, x, y, h, ry, sc);
+  P.solid(collider, /crystal_ground|falls_steps/);
   const meshes = P.build(scene, 'grotto', { shadow: !lowSpec });
   // 新套件：按 instanceGroup 分組
   const groups = new Map();
@@ -171,6 +178,9 @@ export function buildGrottoCliffs(scene, kit, lowSpec, collider, gate) {
     const m = new T.Matrix4().compose(new T.Vector3(x, h, -y), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), ry), new T.Vector3(sc, sc * sy, sc));
     if (!groups.has(grp)) groups.set(grp, { k, ms: [] });
     groups.get(grp).ms.push(m);
+    if (/Strata[ABC]/.test(piece)) for (const { geo, mat } of k.subs) if (!mat.transparent) { addShell(collider, geo, m, 'cliff'); addShell(collider.over ??= new Collider(), geo, m, 'cliff', 1.55, 5.5); }
+    if (/Seep/.test(piece)) for (const { geo, mat } of k.subs) if (!mat.transparent) addSolid(collider, geo, m, 'rock', { ry });
+    if (/Steps/.test(piece)) for (const { geo } of k.subs) layTreads(geo, m);
     // 碰撞：COL_ 盒（局部 xz 中心與半寬）轉到平面座標
     const c = Math.cos(ry), sn = Math.sin(ry);
     for (const b of k.cols) {
@@ -226,9 +236,10 @@ export function buildHallCliffs(scene, kit, lowSpec, collider) {
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2 + 0.2, x = h9.x + Math.cos(a) * 30, y = h9.y + Math.sin(a) * 30;
     P.add('crystal_pillar', x, y, hh + 0.4, -a, 1.25);
-    collider.addCircle(x, y, 1.4, 'pillar'); lights.push(new T.Vector3(x, hh + 4.2, -y));
+    collider.addCircle(x, y, 2.2, 'pillar'); lights.push(new T.Vector3(x, hh + 4.2, -y));
   }
   for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + 0.5, x = h9.x + Math.cos(a) * 34.5, y = h9.y + Math.sin(a) * 34.5; P.add('crystal_ground', x, y, hh + 0.3, r() * 6, 1.3); }
+  P.solid(collider, /crystal_ground/);
   const meshes = P.build(scene, 'hall', { shadow: false });
   // 金色底座：水晶柱下的冠狀台座（圓台＋一圈尖瓣＋綠寶石），合併成一次繪製
   const k = new Kit();
@@ -264,7 +275,7 @@ export function buildHallCliffs(scene, kit, lowSpec, collider) {
     if (ht > 8) ck.add(new T.CylinderGeometry(1.25, 0.95, 0.6, 8), '#a49f90', x, hh + 0.8 + ht + 0.3, -y);
     else ck.add(new T.DodecahedronGeometry(0.9, 0), '#8f8b7e', x + 1.6, hh + 0.7, -y + 0.8, cr(), cr(), 0);
     tops.push({ a, x, y, top: ht > 8 ? hh + 0.8 + ht + 0.6 : null });
-    collider.addCircle(x, y, 1.2, 'pillar');
+    collider.addCircle(x, y, 1.5, 'pillar'); if (ht <= 8) collider.addCircle(x + 1.6, y - 0.8, 0.9, 'rock');
   }
   for (let i = 0; i < 8; i++) {
     const p = tops[i], q = tops[(i + 1) % 8]; if (!p.top || !q.top) continue;

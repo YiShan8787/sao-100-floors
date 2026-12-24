@@ -115,6 +115,27 @@ def by_foe(page, hero):
     assert row["steps"] == 30 and row["away"] > 1.5 and row["off"] < 0.02 and row["hurt"] <= 0, row
 
 
+# 翻滾到一半換人，滾完再換回來：頭髮要在原位，手臂和換人前一樣（第 24 層審查時發現的同類問題）
+SWITCH = """async ([from, to]) => {
+  const f = __f085, ids = ['kirito', 'asuna', 'yuuki'], pick = async (id) => { f.hero.select(ids.indexOf(id) + 1); while (f.hero.id !== id) await new Promise((r) => setTimeout(r, 10)); };
+  const angle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))), arms = () => ['ArmL', 'ArmR', 'ForearmL', 'ForearmR'].map((n) => f.hero.current.group.getObjectByName(n)?.quaternion.clone()).filter(Boolean);
+  await Promise.all(ids.map((id) => f.hero.loaded(id))); f.place(0, -20, 0);
+  await pick(from); advance(150); const was = arms();
+  f.fight.dodge(0); advance(12); const rolling = !!f.fight.roll; await pick(to); advance(90); await pick(from); advance(1);
+  const hair = Math.max(0, ...(f.hero.current.hair?.chains || []).map(({ bone, rest }) => angle(bone.quaternion, rest)));
+  advance(60);
+  return { rolling, hair, arm: Math.max(...arms().map((q, i) => angle(q, was[i]))), n: was.length };
+}"""
+
+
+def switch_midway(page):
+    for pair in (["kirito", "asuna"], ["asuna", "yuuki"], ["yuuki", "asuna"], ["yuuki", "kirito"]):
+        got = page.evaluate(SWITCH, pair)
+        print(f"  翻滾中 {pair[0]} 換 {pair[1]} 再換回：頭髮 {got['hair']:.2f}、手臂 {got['arm']:.2f}", flush=True)
+        assert got["rolling"] and got["n"] >= 2, got
+        assert got["hair"] < 0.05 and got["arm"] < 0.35, got
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--shots")
@@ -151,6 +172,8 @@ def main():
                     check(f"{kind} {hero} {way}", row)
                     if way == "none":
                         assert row["gone"][1] < -3.5, "without a direction the roll goes backwards"
+                if hero == "kirito" and kind == "desk":
+                    switch_midway(page)
                 if kind == "phone":
                     by_foe(page, hero)
                 # 翻滾中段（塵土最多）的繪製量
