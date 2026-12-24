@@ -5,7 +5,7 @@ import { chime } from './controls.js?v=3';
 import {
   AIM_LOCK, BODY, BREATHER, DAIS, HIT_AT, MINIONS, PARRY_TIME, PARRY_WINDOW, POSES, STRIKE,
   attackShape, chargeTouches, createDuelCamera, inShape, parryOpen, phaseData, pushOut, waveHits
-} from './boss-fight.js?v=2';
+} from './boss-fight.js?v=3';
 /**
  * SAO 100 Floors — Floor 001 Playable 3D Vertical Slice Engine (Cathedral PBR Edition)
  * Encounter: Illfang the Kobold Lord (Moonlit Gothic Labyrinth Boss Rotunda)
@@ -30,6 +30,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SaoAudioEngine } from './audio-engine.js?v=5';
 import { PHONE, createBits, loadLight, mergeStill, release, splitShade } from './boss-light.js?v=1';
 import { createSwordTrail } from '../../shared/sword-trail/sword-trail.js';
+
+const LENS = 46;   // 平常的視角
 
 const WEAPONS = {
   sword: {
@@ -751,9 +753,9 @@ export class Floor001SliceGame {
     mountBar(id=>{
       if (this.state==='playing') this._queueAction('skill',id);
     });
-    this.sight = createSeeThrough();
+    this.sight = createSeeThrough({ tubeBase: 0.5, tubeGrow: 0.7 });   // 柱子很粗，洞要大到看得見英雄全身
     this._buildArena();
-    this.duelCam = createDuelCamera({ pillars: this.pillars });
+    this.duelCam = createDuelCamera({ pillars: this.pillars, wall: this.arenaRadius + 1 });
     this._initEntities();
     this._initVfxPools();
     this._bindInputs();
@@ -777,7 +779,7 @@ export class Floor001SliceGame {
     this.scene.environment = createCathedralEnvMap(this.renderer);
     this.scene.environmentIntensity = 0.92;
 
-    this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(LENS, 1, 0.1, 120);
     this.camera.position.set(0, 5.8, 16.0);
     this.camLook = new THREE.Vector3(0, 2.0, -4);
     this.camBlend = 0;
@@ -916,11 +918,16 @@ export class Floor001SliceGame {
     const rayMat = new THREE.MeshBasicMaterial({
       color: 0x7da8e8,
       transparent: true,
-      opacity: 0.055,
+      opacity: 0.075,
       side: THREE.DoubleSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false
     });
+    // 光柱越靠近輪廓越淡，兩側才不會有一條直邊
+    rayMat.onBeforeCompile = s => {
+      s.vertexShader = 'varying vec3 vOut, vEye;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvOut = normalMatrix * normal; vEye = -mvPosition.xyz;');
+      s.fragmentShader = 'varying vec3 vOut, vEye;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat facing = abs(dot(normalize(vOut), normalize(vEye))); diffuseColor.a *= facing * facing;');
+    };
     const moonShaft = new THREE.Mesh(rayGeo, rayMat);
     moonShaft.position.y = 10.8;
     this.scene.add(moonShaft);
@@ -1120,7 +1127,7 @@ export class Floor001SliceGame {
     this.scene.add(door);
 
     // 柱子、王座與旗幟擋在鏡頭和英雄之間時變透（共用模組 S21）
-    for (const m of [pillarMat, stoneTrimMat, bronzeTrimMat, wroughtIronMat, throneMat, bannerMat]) this.sight.patch(m);
+    for (const m of [pillarMat, stoneTrimMat, bronzeTrimMat, wroughtIronMat, throneMat, bannerMat, doorMat, coalMat, flameCoreMat, flameOuterMat, this.halos.material]) this.sight.patch(m);
 
     mergeStill(this.scene, [floor, wall, ...this.flames]);
 
@@ -2313,20 +2320,32 @@ export class Floor001SliceGame {
     this.trail.update(dt);
   }
 
+  // 背靠牆時鏡頭退不開，改把視角放寬一些
+  _setLens(fov) {
+    if (Math.abs(this.camera.fov - fov) < 0.01) return;
+    this.camera.fov = fov;
+    this.camera.updateProjectionMatrix();
+  }
+
   _updateCamera(dt, t) {
     if (this.state === 'menu') {
       const a = this.still ? 0 : t * 0.14;
       // Low-angle cinematic orbit looking UP at the towering 4.55m Kobold Lord!
       this.camera.position.set(Math.sin(a) * 11.8, 2.35, Math.cos(a) * 11.8);
       this.camera.lookAt(0, 2.95, -6.2);
+      this._setLens(LENS);
       return;
     }
 
     const view = this.duelCam.update(this.player, this.boss, {
-      fov: this.camera.fov, aspect: this.camera.aspect, locked: this.lockOn, dt
+      fov: LENS, aspect: this.camera.aspect, locked: this.lockOn, dt
     });
+    this._setLens(view.fov);
     this.playerRig.root.visible = view.opacity > 0.02;
-    this.sight.update({ x: this.player.x, y: 0, z: this.player.z }, dt);
+    // 換目標時先淡出再淡入，柱子上的洞才不會跳來跳去
+    if (this.sightOn !== view.seek && (this.still || !this.sight.uniforms.sightStrength.value)) this.sightOn = view.seek;
+    const seen = this.sightOn === 'boss' ? this.boss : this.player;
+    this.sight.update({ x: seen.x, y: this.sightOn === 'boss' ? 1.6 : 0, z: seen.z }, dt, this.sightOn === view.seek);
     // 從入場前的環繞鏡頭接到戰鬥鏡頭
     this.camBlend = this.still ? 1 : Math.min(1, this.camBlend + dt / 0.9);
     const k = this.camBlend * this.camBlend * (3 - 2 * this.camBlend);
