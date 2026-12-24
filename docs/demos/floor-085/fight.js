@@ -190,9 +190,10 @@ export class Fight {
   // R26 打擊感：命中時魔物停頓（hit-stop）、白閃、擊退；樹人身重只退一點，被格擋時不退
   feedback(f, px, py, m) {
     f.hs = m > 1 ? 0.1 : 0.07;
-    if (!f.flashMats) { f.flashMats = []; f.g.traverse((o) => { if (o.isMesh && o.material && 'emissive' in o.material) { const mt = o.material = o.material.clone(); mt.userData.flash = { value: 0 }; // 材質有 emissiveMap，改 emissive 色看不出來；在光照後直接加白
-      mt.onBeforeCompile = (sh) => { sh.uniforms.uFlash = mt.userData.flash; sh.fragmentShader = 'uniform float uFlash;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);\n#include <opaque_fragment>'); };
-      mt.customProgramCacheKey = () => 'foe-flash-r26'; f.flashMats.push(mt); } }); }
+    if (!f.flashMats) { f.flashMats = []; f.g.traverse((o) => { if (o.isMesh && o.material && 'emissive' in o.material) { const was = o.material, prev = was.onBeforeCompile, k0 = was.customProgramCacheKey(), mt = o.material = was.clone(); mt.userData.flash = { value: 0 }; // 材質有 emissiveMap，改 emissive 色看不出來；在光照後直接加白
+      mt.onBeforeCompile = (sh, r) => { prev.call(mt, sh, r); sh.uniforms.uFlash = mt.userData.flash; sh.fragmentShader = 'uniform float uFlash;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vec3(1.0), uFlash);\n#include <opaque_fragment>'); };
+      mt.customProgramCacheKey = () => k0 + 'foe-flash-r26'; // clone 不帶走原本的著色（夜間輪廓光），要自己接上
+       f.flashMats.push(mt); } }); }
     f.flash = 0.14;
     const kb = m < 1 ? 0 : f.kind === 'treefolk' ? 0.12 : (f.kind === 'crab' || f.kind === 'freshcrab') ? 0 : m > 1 ? 0.6 : 0.38, d = Math.hypot(f.x - px, f.y - py) || 1;
     const nx = f.x + (f.x - px) / d * kb, ny = f.y + (f.y - py) / d * kb;
