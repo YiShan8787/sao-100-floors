@@ -41,7 +41,7 @@ export class Sylvern {
   }
   unload() {
     if (!this.g) return;
-    this.scene.remove(this.g, this.shadow); this.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach((m) => { m.map?.dispose(); m.dispose(); }); } });
+    this.scene.remove(this.g, this.shadow); this.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.skeleton?.dispose(); [].concat(o.material).forEach((m) => { m.map?.dispose(); m.dispose(); }); } });
     clearTimeout(this.callT); clearTimeout(this.perchT); this.callT = this.perchT = 0;
     this.mixer?.stopAllAction(); this.mixer?.uncacheRoot(this.g); this.mixer = null;
     this.shadow.geometry.dispose(); this.shadow.material.dispose(); this.g = null; this.loading = false; this.mode = 'off';
