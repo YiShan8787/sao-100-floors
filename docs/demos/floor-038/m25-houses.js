@@ -10,7 +10,7 @@ import { Grow, thin34, pack34 } from './m34-phone.js';
 const K = { paint: 0, plaster: 1, stone: 2, roof: 3, wood: 4, win: 5, shut: 6, door: 7, shop: 8, rail: 9, awn: 10, leaf: 11, winFar: 12 };
 export const NEAR25 = [22, 32]; // 近景小件的漸顯範圍（m）
 
-export function houses25({ T, list, blocks, frame, src, n31 = null, lite = false }) { // lite＝手機（M34）：窄面不建、窗台只留一個斜面、近景小件只留窗框與百葉、頂點改用短格式
+export function houses25({ T, list, blocks, frame, src, n31 = null, lite = false }) { // lite＝手機（M34）：窄面不建、窗台只留一個斜面、頂點改用短格式
   // n31（M31，near=0 時沒有）：{ hid(B) 棟號、write(B, 級, 緩衝) 追加增建的簡化外形、alpha 每棟近景狀態 }
   const { ox, oz, ux, uz, vx, vz, FLIP } = frame, clamp = T.MathUtils.clamp, lerp = T.MathUtils.lerp, t0 = performance.now();
   const C = (h) => { const c = new T.Color(h); return [c.r, c.g, c.b]; }, arr = (c) => (Array.isArray(c) ? c : [c.r, c.g, c.b]), mul = (c, k) => arr(c).map((v) => v * k), mix = (a, b, t) => arr(a).map((v, i) => lerp(v, arr(b)[i], t));
@@ -50,7 +50,7 @@ export function houses25({ T, list, blocks, frame, src, n31 = null, lite = false
   }
   // ---------------------------------------------------------------- 近景小件（實例）：X 沿牆、Y 朝上、Z 朝外的單位件，矩陣在這裡一次算好
   const kits = { slat: [], frame: [], tile: [], quoin: [], plant: [] };
-  const inst = (k, o, X, Y, Z, c) => { if (!KIT || (lite && k !== 'frame' && k !== 'slat')) return; const w = (q) => [AX * q[0] + BX * q[2], q[1], AZ * q[0] + BZ * q[2]], a = w(X), b = w(Y), d = w(Z), p = [CX + AX * o[0] + BX * o[2], o[1], CZ + AZ * o[0] + BZ * o[2]]; kits[k].push([a[0], a[1], a[2], 0, b[0], b[1], b[2], 0, d[0], d[1], d[2], 0, p[0], p[1], p[2], 1, c[0], c[1], c[2], HID]); };
+  const inst = (k, o, X, Y, Z, c) => { if (!KIT) return; const w = (q) => [AX * q[0] + BX * q[2], q[1], AZ * q[0] + BZ * q[2]], a = w(X), b = w(Y), d = w(Z), p = [CX + AX * o[0] + BX * o[2], o[1], CZ + AZ * o[0] + BZ * o[2]]; kits[k].push([a[0], a[1], a[2], 0, b[0], b[1], b[2], 0, d[0], d[1], d[2], 0, p[0], p[1], p[2], 1, c[0], c[1], c[2], HID]); };
   let KIT = false, HID = 0;
   const along = (sd) => (sd < 2 ? [0, 0, 1] : [1, 0, 0]), sc3 = (v, k) => [v[0] * k, v[1] * k, v[2] * k], add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
   const eaveTiles = (p, q, dn, c) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), n = Math.round(l / 0.21), d = [(q[0] - p[0]) / l, (q[1] - p[1]) / l, (q[2] - p[2]) / l], up = [d[1] * dn[2] - d[2] * dn[1], d[2] * dn[0] - d[0] * dn[2], d[0] * dn[1] - d[1] * dn[0]], sg = up[1] < 0 ? -1 : 1; for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n) * l; inst('tile', [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t], d, sc3(up, sg), dn, mul(c, 0.86 + 0.3 * ((i * 7919 + SEED * 31) % 97) / 97)); } };

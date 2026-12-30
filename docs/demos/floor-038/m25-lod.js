@@ -8,7 +8,7 @@ import { phone34, settle34 } from './m34-phone.js';
 const SKIP = /^(m8-near-terrain|m20-grove|m135-|m25-|m22-|m21-vista|m21-water|m21-skin|m21-veg|m10-town-swap|Aincrad)/; // 索引本來就會變動、或會被別的模組暫時改畫面範圍的，不碰
 // 手機的遠處精簡：[[開始距離 m, 合併格 m], …]，合併格約是該距離的兩個像素；第三個值＝不分法線方向（平滑的地形）
 const FAR34 = [[/^m18-pl-forest|verge/, 48], [/^m18-pl-mead/, 80]]; // 林下小草木超過這個距離不畫
-const LOD34 = (n) => (/^m21-vista-ground/.test(n) ? [[200, 6, true], [600, 14, true]] : /^m17-[a-z]-leaf|^m17-rv-leaf/.test(n) ? [[20, 0]] : n === 'm3-terrain' ? [[450, 36, true]] : n === 'm23-rock' ? [[300, 5.5, true]] : n === 'm23-veg' ? [[120, 1, true], [250, 2, true]] : /-leaf|-under|-forest|-mead|verge|-pl-|veg|glow|water|curtain/.test(n) ? null : /-rk-|-rock$|^m17-.*-solid|^m20-roots/.test(n) ? [[18, 0.15], [40, 0.35], [90, 0.8]] : n === 'm8-built' ? [[60, 0.3], [200, 1], [450, 2.5]] : [[45, 0.2], [100, 0.4], [220, 0.9]]);
+const LOD34 = (n) => (/^m21-vista-ground/.test(n) ? [[200, 6, true], [600, 14, true]] : /^m17-[a-z]-leaf|^m17-rv-leaf/.test(n) ? [[20, 0]] : n === 'm3-terrain' ? [[450, 36, true, true]] : n === 'm23-rock' ? [[300, 5.5, true]] : n === 'm23-veg' ? [[120, 1, true], [250, 2, true]] : /-leaf|-under|-forest|-mead|verge|-pl-|veg|glow|water|curtain/.test(n) ? null : /-rk-|-rock$|^m17-.*-solid|^m20-roots/.test(n) ? [[18, 0.15], [40, 0.35], [90, 0.8]] : n === 'm8-built' ? [[60, 0.3], [200, 1], [450, 2.5]] : [[45, 0.2], [100, 0.4], [220, 0.9]]);
 const SIZE = (n) => (n === 'm3-terrain' ? 240 : /^m(23|24)-/.test(n) ? 44 : 36), SIZE34 = (n) => (/^m(17|18|20)-/.test(n) ? 16 : 0); // 洞口一帶在手機上切細，才能一近一遠分開處理
 
 export async function init25(api, ex, { city }) {
