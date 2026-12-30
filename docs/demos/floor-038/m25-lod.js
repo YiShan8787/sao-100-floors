@@ -2,13 +2,14 @@
 // 1. 大型靜態網格（18 m 地表、岩體、城牆、平台、下山道構件）改成分格送出：畫面不變，把省下來的面數留給不分級的房子與樹。
 // 2. 全城投影代理只在陰影圖重畫時送出，不再每幀白畫一次。
 // 3. 狀態寫在 window.__m25；著色器編譯失敗時帶 lod=0 重載。
-import { cells, fade } from './m25-cull.js';
+import { cells, fade, short25 } from './m25-cull.js';
+import { phone34, settle34 } from './m34-phone.js';
 
 const SKIP = /^(m8-near-terrain|m20-grove|m135-|m25-|m22-|m21-vista|m21-water|m21-skin|m21-veg|m10-town-swap|Aincrad)/; // 索引本來就會變動、或會被別的模組暫時改畫面範圍的，不碰
 const SIZE = (n) => (n === 'm3-terrain' ? 240 : /^m(23|24)-/.test(n) ? 44 : 36);
 
 export async function init25(api, ex, { city }) {
-  const T = api.THREE, t0 = performance.now(), info = window.__m25 = { state: 'loading', houses: api.h25 ? api.h25.stat : null, street: api.st25 ? api.st25.info : null }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  short25(phone34(api.query)); const T = api.THREE, t0 = performance.now(), info = window.__m25 = { state: 'loading', houses: api.h25 ? api.h25.stat : null, street: api.st25 ? api.st25.info : null }, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   { const p = city.getObjectByName('m135-shadow'); if (p) { const c = new T.InstancedMesh(p.geometry, p.material, 1); c.setMatrixAt(0, new T.Matrix4()); c.name = p.name; c.count = 0; c.castShadow = true; c.receiveShadow = false; c.frustumCulled = false; c.onBeforeShadow = () => { c.count = 1; }; c.onAfterShadow = () => { c.count = 0; }; p.parent.add(c); p.removeFromParent(); } }
   const far = [], done = (k) => { const v = window[k]; return !v || !/loading|world|white/.test(v.state || ''); };
   for (let i = 0; i < 1200 && !(done('__m22') && done('__m23') && done('__m24') && window.__m21 && window.__m21.pass2 && ['veg', 'water', 'detail'].every((k) => window.__m21.pass2[k] && window.__m21.pass2[k].state !== 'loading')); i++) await sleep(100); // 其他模組都定案後才重排索引
@@ -26,6 +27,7 @@ export async function init25(api, ex, { city }) {
   sc.onBeforeRender = function (r, s, cam, rt) { pB.call(this, r, s, cam, rt); if (rt) return; if (!cam.isPerspectiveCamera || !api.exploring() || dbg.hold) { for (const e of list) e.full(); for (const [o] of far) o.layers.enable(0); return; } fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const e of list) if (e.users.length > 1 || vis(e.o)) e.cull(fr, cam, e.R); for (const [o, b, R] of far) { if (cam.position.distanceTo(b.center) - b.radius < R) o.layers.enable(0); else o.layers.disable(0); } };
   if (api.land32) await api.land32.settle(); // M32：重要建築的著色器先單獨檢查，編不過就帶 lm=0 重載，不會連帶退回 lod=0
   if (api.near31) await api.near31.settle(); // M31：近景級的著色器先單獨檢查，編不過就只關近景級，不會連帶退回 lod=0
+  if (phone34(api.query)) await settle34(T, api); // M34：手機把頂點改短格式，上傳後放掉主記憶體那份
   try { await api.renderer.compileAsync(api.scene, api.camera); } catch (e) { /* 預編譯失敗不影響執行 */ }
   if (api.st25) api.st25.hold = true; { const W = [...(api.h25 ? api.h25.group.children : []), ...(api.st25 ? api.st25.meshes : [])]; for (const m of W) { if (m.visible && (m.isInstancedMesh ? m.count : m.geometry.drawRange.count)) continue; const c = m.count, d = { ...m.geometry.drawRange }; m.visible = true; if (m.isInstancedMesh) m.count = 1; else m.geometry.setDrawRange(0, 3); await sleep(40); if (m.isInstancedMesh ? m.count === 1 : m.geometry.drawRange.count === 3) { if (m.isInstancedMesh) { m.count = c; m.visible = c > 0; } else { m.geometry.setDrawRange(d.start, d.count); m.visible = d.count > 0; } } } } // 頂點資料先各畫一小片送上顯示卡，第一次看見主城時才不會頓一下
   { const W = list.map((e) => e.o); api.scene.traverse((o) => { if (o.isInstancedMesh && !o.visible && /^m21-(tree|veg|kit)-/.test(o.name)) W.push(o); }); for (const o of W) { const v = o.visible, f = o.frustumCulled; o.visible = true; o.frustumCulled = false; await sleep(20); o.frustumCulled = f; if (o.isInstancedMesh ? !o.count : !v) o.visible = v; } } // 重排過的索引與各級樹也先送上顯示卡

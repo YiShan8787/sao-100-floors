@@ -4,10 +4,11 @@
 // fade()：材質複本加一段依鏡頭距離的抖動淘汰。遠處一點一點浮現，不會整件跳出來。
 export const IGN = 'float ign25(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }';
 
+let short = false; export const short25 = (v) => { short = v; }; // 手機：頂點數放得下時索引用 16 位元
 export function cells(T, o, size, { sizeY = 1e9, shadow = o.castShadow } = {}) { // o：網格。回傳 { o, cull(fr, cam, R), full() }
   const g = o.geometry, P = g.attributes.position.array, I = g.index ? g.index.array : null, nt = Math.floor((I ? I.length : P.length / 3) / 3), M = new Map(), at = (t, k) => (I ? I[t * 3 + k] : t * 3 + k) * 3;
   for (let t = 0; t < nt; t++) { const a = at(t, 0), b = at(t, 1), c = at(t, 2), x = (P[a] + P[b] + P[c]) / 3, y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3, k = `${Math.floor(x / size)},${Math.floor(y / sizeY)},${Math.floor(z / size)}`; let e = M.get(k); if (!e) M.set(k, (e = { t: [], b: [1e9, -1e9, 1e9, -1e9, 1e9, -1e9] })); e.t.push(t); for (const v of [a, b, c]) for (let q = 0; q < 3; q++) { const w = P[v + q]; if (w < e.b[q * 2]) e.b[q * 2] = w; if (w > e.b[q * 2 + 1]) e.b[q * 2 + 1] = w; } }
-  const n = nt * 3, A = new Uint32Array(n * 2), L = []; let w = 0;
+  const n = nt * 3, A = new (short && P.length / 3 < 65536 ? Uint16Array : Uint32Array)(n * 2), L = []; let w = 0;
   for (const e of M.values()) { const s = w; for (const t of e.t) for (let k = 0; k < 3; k++) A[w++] = at(t, k) / 3; const b = e.b; L.push({ s, n: w - s, c: new T.Vector3((b[0] + b[1]) / 2, (b[2] + b[3]) / 2, (b[4] + b[5]) / 2), r: Math.hypot(b[1] - b[0], b[3] - b[2], b[5] - b[4]) / 2, on: false }); }
   const ix = new T.BufferAttribute(A, 1); ix.setUsage(T.DynamicDrawUsage); g.setIndex(ix); g.setDrawRange(0, n); const sph = new T.Sphere(), wc = new T.Vector3(); let isFull = true, tail = 0;
   const full = () => { if (!isFull) { isFull = true; g.setDrawRange(0, n); } };

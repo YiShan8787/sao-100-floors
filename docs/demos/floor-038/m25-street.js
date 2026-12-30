@@ -2,13 +2,13 @@
 // 原本：走近 58 m 才整排換成高細節模型，之前是另一種外形的簡化屋。現在模型只有原來那一份，拆成兩部分：
 //   骨架——最大尺寸 1.5 m 以上的構件（牆、石飾帶、屋面、窗扇、門、藤架），城看得到時一直畫；
 //   小件——其餘（一片片筒瓦、百葉葉片、花、鐵件），依 5 m 格與視野挑選，30–44 m 以抖動漸顯。外形、顏色、位置都是同一份頂點。
-import { cells, fade } from './m25-cull.js';
+import { cells, fade, short25 } from './m25-cull.js';
 import { pick34, slim34 } from './m34-phone.js';
 export const STREET25 = { size: 1.5, fade: [30, 44], far: [110, 135] };
 const LITE = { size: 1.5, min: 0.3, fade: [18, 28], far: [50, 65] }; // 手機：30 公分以下的小件不建，小件與街上零星小物近一點才出現
 
 export async function street25(T, nearG, lite = false) {
-  const by = new Map(), info = { base: 0, small: 0 }, small = [], base = [], R = lite ? Object.assign(STREET25, LITE) : STREET25; // m23-city 換石材時讀同一組距離
+  short25(lite); const by = new Map(), info = { base: 0, small: 0 }, small = [], base = [], R = lite ? Object.assign(STREET25, LITE) : STREET25; // m23-city 換石材時讀同一組距離
   for (const m of [...nearG.children]) { const k = /^m13-([abcs])-(.*)$/.exec(m.name); if (!k) continue; if (k[1] === 's' && !/gloss/.test(k[2])) continue; if (!by.has(k[2])) by.set(k[2], []); by.get(k[2]).push(m); }
   if (by.size < 5) throw new Error('工坊街網格名稱不符，無法拆成骨架與小件');
   const t0 = performance.now(); for (const [name, L] of by) { await new Promise((q) => setTimeout(q, 0)); // 三排合成一份：draw call 由每排一個減為一個
