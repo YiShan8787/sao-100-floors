@@ -8,6 +8,7 @@
 // 不改碰撞、走線、揭景、地塊表與階地地形。任何一步失敗都不換裝，維持 M14 的樣子。
 import { buildRock, rockCheck } from './m23-rock.js';
 import { buildWalls } from './m23-wall.js';
+import { free34 } from './m34-phone.js';
 import { createWaterMaterial } from '../../shared/water/water-material.js';
 
 const BOX = [-30, 534, -262, 262], RES = 0.5, HY = [8, 168]; // 貼圖範圍（城軸 u0,u1,v0,v1）、格距、高度編碼範圍
@@ -48,7 +49,7 @@ export async function dressCity(api, ex, { art, city, street }) {
   for (const s of M10.SOL) if (s.tier !== null && s.tier !== undefined && (s.kind === 'shop' || s.kind === 'named' || s.kind === 'house')) { const h = rnd(Math.round(s.u0), Math.round(s.v0)); if (s.kind === 'house' && h < 0.45) continue; if (s.lot) { const L = s.lot; lamp(L.front[0] + L.out[0] * 0.5, L.front[1] + L.out[1] * 0.5, s.g + 1.9, 0.30 + 0.2 * h, 7); continue; } for (let v = s.v0 + 2.5; v < s.v1; v += 7) lamp(s.u0 - 0.4, v, s.g + 1.9, 0.34 + 0.2 * h, 7.5); } // 洞內臨街門窗透出的光
   const px = new Uint8Array(nu * nv * 4), eH = (y) => Math.round(255 * clamp((y - HY[0]) / (HY[1] - HY[0]), 0, 1));
   for (let o = 0; o < nu * nv; o++) { px[o * 4] = Math.round(255 * clamp(AO[o], 0.3, 1)); px[o * 4 + 1] = Math.round(255 * Math.min(1, LI[o] / 1.5)); px[o * 4 + 2] = eH(LI[o] > 0 ? LH[o] : GY[o] + 2); px[o * 4 + 3] = eH(GY[o]); }
-  const tex = new T.DataTexture(px, nu, nv, T.RGBAFormat); tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.name = 'c23T'; own.push(tex);
+  const tex = new T.DataTexture(px, nu, nv, T.RGBAFormat); tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; tex.name = 'c23T'; free34(tex); own.push(tex);
   const UC = { c23T: { value: tex }, c23O: { value: new T.Vector4(o0[0], -o0[1], 0, 0) }, c23A: { value: new T.Vector4(U[0], U[1], V[0], V[1]) } };
 
   // ---------------------------------------------------------------- 2. 共用光照片段：掛在城內與洞內所有材質的最後一步

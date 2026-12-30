@@ -46,3 +46,13 @@ export async function settle34(T, api) {
     if (++i % 8 === 0) await new Promise((r) => setTimeout(r, 0)); }
   info.before = Math.round(info.before / 1e6); info.after = Math.round(info.after / 1e6); return (window.__m34 = { ...window.__m34, state: 'ok', ...info });
 }
+// ---- 貼圖。手機上一律：圖檔縮成 512、同一張圖共用一份、算出來的貼圖上傳後放掉主記憶體那份
+let on34 = false; const files = new Map(), TEX = 512;
+export function tex34(T, q) { // 在載入任何美術之前呼叫一次；電腦直接返回
+  if (on34 || !phone34(q)) return; on34 = true; const old = T.TextureLoader.prototype.load;
+  const small = (url) => { if (!files.has(url)) { const p = new Promise((ok, no) => { const im = new Image(); im.onload = () => { try { const k = Math.min(1, TEX / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(im, 0, 0, cv.width, cv.height); ok(new T.Source(cv)); } catch (e) { no(e); } }; im.onerror = no; im.src = url; }); p.catch(() => files.delete(url)); files.set(url, p); } return files.get(url); }; // 失敗不記，呼叫端可以再試
+  T.TextureLoader.prototype.load = function (url, ok, prog, no) { if (!/\.webp(\?|$)/.test(url)) return old.call(this, url, ok, prog, no); const t = new T.Texture(); small(url).then((s) => { t.source = s; t.needsUpdate = true; if (ok) ok(t); }).catch((e) => { if (no) no(e); else console.error(e); }); return t; };
+}
+export function free34(t) { if (on34) t.onUpdate = () => { t.onUpdate = null; t.image.data = null; }; return t; }
+export function half34px(px, w, h) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) { const a = (y * 2 * w + x * 2) * 4 + c; o[(y * W + x) * 4 + c] = (px[a] + px[a + 4] + px[a + w * 4] + px[a + w * 4 + 4] + 2) >> 2; } return o; }
+export const isPhone34 = () => on34;
