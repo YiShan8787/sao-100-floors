@@ -7,21 +7,22 @@ import { glsl33 } from './m33-stone.js';
 import { PAL } from './m28-parts.js';
 import { pack32, KIND as K } from './m32-pack.js';
 import { padTop } from './m32-plan.js';
+import { phone34, half34 } from './m34-phone.js';
 
-const LOAD = 22, KEEP = 26, RAMP = 500, THIN = [260, 275]; // 預載餘裕、釋放遲滯（m）、剛載入時的漸入（毫秒）、改送精簡索引的距離（含遲滯）
+const LOAD = 22, KEEP = 26, RAMP = 500, THIN = [260, 275], THIN34 = [90, 100]; // 預載餘裕、釋放遲滯（m）、剛載入時的漸入（毫秒）、改送精簡索引的距離（含遲滯；後者是手機）
 
 export function land32(T, api, plan, mats, S30, band) {
-  const info = window.__m32 = { ...window.__m32, state: 'loading', band, near: { loaded: 0, drawn: 0, n: 0, max: 0, late: 0, errors: 0 }, far: {} }, t0 = performance.now(), sites = plan.sites, uS = new Float32Array(32), group = new T.Group(); group.name = 'm32-land'; group.matrixAutoUpdate = false;
+  const info = window.__m32 = { ...window.__m32, state: 'loading', band, near: { loaded: 0, drawn: 0, n: 0, max: 0, late: 0, errors: 0 }, far: {} }, t0 = performance.now(), sites = plan.sites, lite = phone34(api.query), uS = new Float32Array(32), group = new T.Group(); group.name = 'm32-land'; group.matrixAutoUpdate = false;
   const pave = api.pave33 && api.M10.PLAN.k33 ? glsl33() : null, fade = new T.Vector2(...(band || [1, 2])), hasPave = { value: 0 }, dummy = new T.DataArrayTexture(new Uint8Array([128, 128, 136, 255]), 1, 1, 1); dummy.needsUpdate = true;
   const mat = material(T, mats, S30, { uS, fade, pave, hasPave, dummy }); if (pave) api.pave33.then((r) => { if (r) { mat.userData.h33.value = r.s.tex; hasPave.value = 1; } });
 
   // ---------------------------------------------------------------- 遠景版：全部合成一份
-  const parts = sites.map((S, i) => { S.hid = i; const e = padTop(S).map(([a, b, c, d]) => [[[a, 0.004, d], [b, 0.004, d], [b, 0.004, c], [a, 0.004, c]], 'pave', PAL.pave]); return pack32(S.K, { org: S.org, ry: S.ry, hid: i, extra: e, thin: true }); });
+  const parts = sites.map((S, i) => { S.hid = i; const e = padTop(S).map(([a, b, c, d]) => [[[a, 0.004, d], [b, 0.004, d], [b, 0.004, c], [a, 0.004, c]], 'pave', PAL.pave]); return pack32(S.K, { org: S.org, ry: S.ry, hid: i, extra: e, thin: true, lite }); });
   for (const S of sites) { S.tris = S.K.tris; S.K = null; S.F = S.X = S.base = null; } // 生成用的暫存不留
-  const nv = parts.reduce((a, d) => a + d.P.length / 3, 0), nf = parts.reduce((a, d) => a + d.I.length, 0), nj = parts.reduce((a, d) => a + d.J.length, 0), at = { position: new Float32Array(nv * 3), normal: new Int8Array(nv * 4), uv: new Float32Array(nv * 2), aC: new Uint8Array(nv * 4), aX: new Uint8Array(nv * 4) }, IX = new Uint32Array(nf * 2 + nj); let v = 0, a = 0, b = nf;
-  parts.forEach((d, i) => { const S = sites[i]; for (const [k, s, z] of [['position', d.P, 3], ['normal', d.N, 4], ['uv', d.U, 2], ['aC', d.C, 4], ['aX', d.X, 4]]) at[k].set(s, v * z); for (let q = 0; q < d.I.length; q++) IX[a + q] = d.I[q] + v; for (let q = 0; q < d.J.length; q++) IX[b + q] = d.J[q] + v; S.full = [a, d.I.length]; S.thin = [b, d.J.length]; a += d.I.length; b += d.J.length; v += d.P.length / 3; const B = d.box; S.box = B; S.sph = new T.Sphere(new T.Vector3((B[0] + B[1]) / 2, (B[2] + B[3]) / 2, (B[4] + B[5]) / 2), Math.hypot(B[1] - B[0], B[3] - B[2], B[5] - B[4]) / 2); S.lv = -1; });
-  const geo = geometry(at), ix = new T.BufferAttribute(IX, 1), dyn = nf + nj; ix.setUsage(T.DynamicDrawUsage); geo.setIndex(ix); geo.setDrawRange(0, nf); geo.computeBoundingSphere(); const far = new T.Mesh(geo, mat); far.name = 'm32-far'; far.frustumCulled = false; far.receiveShadow = far.castShadow = true; far.matrixAutoUpdate = false; far.userData.own26 = true; group.add(far); let dr = [0, nf];
-  far.onBeforeShadow = () => geo.setDrawRange(nf, nj); far.onAfterShadow = () => geo.setDrawRange(...dr); // 投影一律用精簡版整份；只在陰影圖重畫時送出
+  const nv = parts.reduce((a, d) => a + d.P.length / 3, 0), nf = parts.reduce((a, d) => a + d.I.length, 0), nj = parts.reduce((a, d) => a + d.J.length, 0), nh = lite ? parts.reduce((a, d) => a + d.H.length, 0) : 0, at = { position: new Float32Array(nv * 3), normal: new Int8Array(nv * 4), uv: new Float32Array(nv * 2), aC: new Uint8Array(nv * 4), aX: new Uint8Array(nv * 4) }, IX = new Uint32Array(nf * 2 + nj + nh); let v = 0, a = 0, b = nf, h = nf + nj;
+  parts.forEach((d, i) => { const S = sites[i]; for (const [k, s, z] of [['position', d.P, 3], ['normal', d.N, 4], ['uv', d.U, 2], ['aC', d.C, 4], ['aX', d.X, 4]]) at[k].set(s, v * z); for (let q = 0; q < d.I.length; q++) IX[a + q] = d.I[q] + v; for (let q = 0; q < d.J.length; q++) IX[b + q] = d.J[q] + v; if (lite) { for (let q = 0; q < d.H.length; q++) IX[h + q] = d.H[q] + v; h += d.H.length; } S.full = [a, d.I.length]; S.thin = [b, d.J.length]; a += d.I.length; b += d.J.length; v += d.P.length / 3; const B = d.box; S.box = B; S.sph = new T.Sphere(new T.Vector3((B[0] + B[1]) / 2, (B[2] + B[3]) / 2, (B[4] + B[5]) / 2), Math.hypot(B[1] - B[0], B[3] - B[2], B[5] - B[4]) / 2); S.lv = -1; });
+  const geo = geometry(at), ix = new T.BufferAttribute(IX, 1), dyn = nf + nj + nh; if (lite) half34(T, geo, 'uv'); ix.setUsage(T.DynamicDrawUsage); geo.setIndex(ix); geo.setDrawRange(0, nf); geo.computeBoundingSphere(); const far = new T.Mesh(geo, mat); far.name = 'm32-far'; far.frustumCulled = false; far.receiveShadow = far.castShadow = true; far.matrixAutoUpdate = false; far.userData.own26 = true; group.add(far); let dr = [0, nf];
+  far.onBeforeShadow = () => (lite ? geo.setDrawRange(nf + nj, nh) : geo.setDrawRange(nf, nj)); far.onAfterShadow = () => geo.setDrawRange(...dr); // 投影一律用精簡版整份；只在陰影圖重畫時送出
   function geometry(o) { const g = new T.BufferGeometry(); for (const [k, z, n] of [['position', 3, false], ['normal', 4, true], ['uv', 2, false], ['aC', 4, true], ['aX', 4, false]]) g.setAttribute(k, new T.BufferAttribute(o[k], z, n)); return g; }
 
   // ---------------------------------------------------------------- 近景版：分批載入
@@ -31,7 +32,7 @@ export function land32(T, api, plan, mats, S30, band) {
   function insert(S, d) { const g = geometry({ position: d.P, normal: d.N, uv: d.U, aC: d.C, aX: d.X }); g.setIndex(new T.BufferAttribute(d.I, 1)); g.boundingSphere = new T.Sphere(S.sph.center.clone(), S.sph.radius + 1); const m = new T.Mesh(g, mat); m.name = `m32-near-${S.key}`; m.receiveShadow = true; m.castShadow = false; m.matrixAutoUpdate = false; m.userData.own26 = true; m.visible = false; group.add(m); S.mesh = m; S.ntris = d.tris; S.st = 3; info.near.loaded++; if (S.dist > R1) S.a = 1; else { S.a = 0.004; S.t0 = performance.now(); info.near.late++; } uS[S.hid] = S.a; }
   function release(S) { if (S.mesh) { S.mesh.removeFromParent(); S.mesh.geometry.dispose(); S.mesh = null; info.near.loaded--; } S.st = 0; S.a = 0; uS[S.hid] = 0; }
 
-  let sig = ''; const opt = { thin: THIN }; // 驗證用：可改換級距離，比對兩份索引的差異
+  let sig = ''; const opt = { thin: lite ? THIN34 : THIN }; // 驗證用：可改換級距離，比對兩份索引的差異
   function update(c, gone, hidden) { // 每幀：c＝本幀相機；gone＝整座城看不到；hidden(S)＝被洞口岩體擋住
     const p = c.position; cam.copy(p); PM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); fr.setFromProjectionMatrix(PM); let s = '', drawn = 0; const want = [];
     if (inbox.length) insert(...inbox.shift());
