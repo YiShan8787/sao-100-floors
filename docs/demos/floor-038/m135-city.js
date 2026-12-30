@@ -386,7 +386,7 @@ export async function buildCity(api, o) {
   function compose(L) {
     const g = tiers[L], arr = g.idx.array; let n = 0;
     for (const k of blocks) if (k.st === L) {
-      if (L === 2 && k.nn) { for (const B of k.list) if (!B.near) { const q = B.rng[2]; arr.set(g.master.subarray(q[0], q[0] + q[1]), n); n += q[1]; } } else { const q = k.rng[L]; arr.set(g.master.subarray(q[0], q[1]), n); n += q[1] - q[0]; } // 沒有近景實例的街廓整段複製
+      if (L === 2 && k.nn) { for (const B of k.list) if (!B.near) { const q = B.rng[2]; arr.set(g.master.subarray(q[0], q[0] + q[1]), n); n += q[1]; } } else { const q = !L && k.vf ? k.rng[3] : k.rng[L]; arr.set(g.master.subarray(q[0], q[1]), n); n += q[1] - q[0]; } // 沒有近景實例的街廓整段複製
     }
     g.n = n; g.geo.setDrawRange(0, n); g.mesh.visible = n > 0;
     if (!n) return;
@@ -402,6 +402,7 @@ export async function buildCity(api, o) {
     for (const k of blocks) {
       const d = Math.hypot(Math.max(k.u0 - u, 0, u - k.u1), Math.max(k.v0 - v, 0, v - k.v1), Math.max(0, Math.abs(p.y - k.y) - 12));
       k.t = d < (k.t === 2 ? dM + 10 : dM) ? 2 : d < (k.t >= 1 ? dL + 15 : dL) ? 1 : 0;
+      if (LITE) { const f = !k.t && d > (k.vf ? 210 : 220); if (f !== !!k.vf) { k.vf = f; dirty[0] = true; any = true; } }
       const vis = !(k.m13 && (mask >> k.col) & 1) && inView(k), oc = vis && side !== 0 && mouthHides(k, side, u, v, p.y), st = vis && !oc && !gone ? k.t : 3;
       if (oc !== k.oc) { k.oc = oc; any = true; }
       if (st !== k.st) { if (k.st >= 0 && k.st < 3) dirty[k.st] = true; if (st < 3) dirty[st] = true; k.st = st; any = true; }
