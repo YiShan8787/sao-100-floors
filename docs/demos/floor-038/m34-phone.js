@@ -15,3 +15,16 @@ export function pack34(T, g, mesh, uv = 'uv') {
   g.setAttribute('position', new T.BufferAttribute(Q, 4, true)); half34(T, g, uv); mesh.position.set(...lo); mesh.scale.setScalar(S); mesh.updateMatrix(); return { lo, S };
 }
 export function half34(T, g, k) { const u = g.attributes[k]; if (!u || u.array.constructor !== Float32Array) return; const H = new Uint16Array(u.array.length); for (let i = 0; i < H.length; i++) H[i] = T.DataUtils.toHalfFloat(u.array[i]); g.setAttribute(k, new T.Float16BufferAttribute(H, u.itemSize)); }
+// 只留這組索引用到的頂點，回傳新的幾何
+export function pick34(T, at, ix) {
+  const nv = at.position.count, to = new Int32Array(nv).fill(-1), from = [], I = new Uint32Array(ix.length); for (let i = 0; i < ix.length; i++) { const v = ix[i]; if (to[v] < 0) { to[v] = from.length; from.push(v); } I[i] = to[v]; }
+  const g = new T.BufferGeometry(); for (const k in at) { const z = at[k].itemSize, s = at[k].array, d = new s.constructor(from.length * z); for (let i = 0; i < from.length; i++) for (let q = 0; q < z; q++) d[i * z + q] = s[from[i] * z + q]; g.setAttribute(k, new T.BufferAttribute(d, z)); }
+  g.setIndex(new T.BufferAttribute(I, 1)); return g;
+}
+// 已經分格（m25-cull 的 cells）的網格改短格式：格子中心跟著換到新的座標
+export function slim34(T, e) { const { lo, S } = pack34(T, e.o.geometry, e.o); short34(T, e.o.geometry); for (const c of e.L) { c.c.x = (c.c.x - lo[0]) / S; c.c.y = (c.c.y - lo[1]) / S; c.c.z = (c.c.z - lo[2]) / S; } return e; }
+// 法線改 8 位元、顏色改 8 位元（最大值超過 1 的改半精度）。顏色仍是三個分量，著色器不必重編
+export function short34(T, g) {
+  const N = g.attributes.normal, C = g.attributes.color; if (N && N.array.constructor === Float32Array && !N.isInterleavedBufferAttribute) { const n = N.count, q = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(127 * Math.max(-1, Math.min(1, N.array[i * 3 + k]))); g.setAttribute('normal', new T.BufferAttribute(q, 4, true)); }
+  if (C && C.itemSize === 3 && C.array.constructor === Float32Array && !C.isInterleavedBufferAttribute) { let m = 0; const a = C.array, n = C.count; for (let i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; const half = m > 1.004, q = half ? new Uint16Array(n * 4) : new Uint8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = half ? T.DataUtils.toHalfFloat(a[i * 3 + k]) : Math.round(255 * Math.max(0, a[i * 3 + k])); const B = new T.InterleavedBuffer(q, 4); if (half) B.isFloat16BufferAttribute = true; g.setAttribute('color', new T.InterleavedBufferAttribute(B, 3, 0, !half)); }
+}
