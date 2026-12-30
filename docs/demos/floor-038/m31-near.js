@@ -15,9 +15,9 @@ export function prep31(api, list, frame) { // 把配置的 N 和城裡的 B 對�
   const M = api.M10.PLAN.n31, L = [], bad = []; for (const B of list) { const N = M.get(B.s.id); if (!N) continue; for (const k of SAME) if (B[k] !== N[k] && !(k === 'join' && !N.snug)) bad.push(`${N.id}.${k}`); if (B.r.some((v, i) => Math.abs(v - N.r[i]) > 1e-6) || (B.look || B.cls) !== N.cls || (!N.terrace && N.cls === 'house' && B.hip !== N.hip)) bad.push(`${N.id}.外形`);
     B.ax = N.ax; Object.assign(N, { wall: B.wall, roof: B.roof, roofD: B.roofD, trim: B.trim, lit: B.lit, k30: B.k30 || null }); L.push(N); }
   if (bad.length) throw new Error(`M31：近遠兩級參數不一致 ${bad.length} 處，例如 ${bad.slice(0, 3).join('、')}`); if (L.length !== M.size) throw new Error(`M31：城裡找到 ${L.length} 棟，配置有 ${M.size} 棟`);
-  const W = new Writer(frame); if (phone34(api.query)) { const f = W.face; W.face = function (P, ...a) { if (!thin34(P, W.O.i === W.O.j ? 0.2 : 0.09)) f.call(this, P, ...a); }; } // M34：手機不建窄面
+  const W = new Writer(frame); let far = false; if (phone34(api.query)) { const f = W.face; W.face = function (P, ...a) { if (!thin34(P, far ? 0.3 : 0.04)) f.call(this, P, ...a); }; } // M34：手機不建窄面；近級只略過 4 公分以下的，花盆、木箱這種小件拆掉一面就破了
   const alpha = new Uint8Array(4096), opt = { alpha, rev: 0, hid: (B) => { const N = M.get(B.s.id); return N ? N.hid : 0; }, tris: 0,
-    write(B, LV, O) { const N = M.get(B.s.id); if (!N) return; const a = O.i.length + O.j.length; W.O = { ...O }; W.frame(B.s.lot); farExt(W, N, LV, (f) => { W.O.i = f ? O.j : O.i; }); if (LV) opt.tris += (O.i.length + O.j.length - a) / 3; W.O = null; /* 不留住 houses25 的暫存陣列 */ } };
+    write(B, LV, O) { const N = M.get(B.s.id); if (!N) return; const a = O.i.length + O.j.length; W.O = { ...O }; far = !LV; W.frame(B.s.lot); farExt(W, N, LV, (f) => { W.O.i = f ? O.j : O.i; }); if (LV) opt.tris += (O.i.length + O.j.length - a) / 3; W.O = null; /* 不留住 houses25 的暫存陣列 */ } };
   return { list: L, opt, frame };
 }
 

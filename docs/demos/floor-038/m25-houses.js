@@ -24,7 +24,7 @@ export function houses25({ T, list, blocks, frame, src, n31 = null, lite = false
   const setFrame = (L) => { if (!L) { CX = ox; CZ = oz; AX = ux; AZ = uz; BX = vx; BZ = vz; return; } const [cu, cv] = L.c, [t, w] = L.t; CX = ox + ux * cu + vx * cv; CZ = oz + uz * cu + vz * cv; AX = ux * t + vx * w; AZ = uz * t + vz * w; BX = -ux * w + vx * t; BZ = -uz * w + vz * t; };
   const by = (v) => Math.max(0, Math.min(255, Math.round(v))), en = (v) => by(255 * Math.sqrt(Math.max(0, Math.min(1, v))));
   function face(P, U, k, c0, c1, hint, o = null) { // P：3 或 4 點 (a, 高, b)，前兩點用 c0；U：對應的 uv；hint＝朝外方向
-    if (lite && (FINE ? thin34(P) : FAR && thin34(P, 0.3))) return;
+    if (lite && (FINE ? thin34(P, 0.04) : FAR && thin34(P, 0.3))) return;
     const a = P[0], b = P[1], c = P[2];
     let nu = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), nv = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     const l = Math.hypot(nu, ny, nv) || 1, rev = nu * hint[0] + ny * hint[1] + nv * hint[2] < 0, s = (rev ? -127 : 127) / l, e = O.p.length / 3, sw = rev !== FLIP; nu *= s; ny *= s; nv *= s;
