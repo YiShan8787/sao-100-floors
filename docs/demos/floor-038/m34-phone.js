@@ -56,3 +56,4 @@ export function tex34(T, q) { // 在載入任何美術之前呼叫一次；電�
 export function free34(t) { if (on34) t.onUpdate = () => { t.onUpdate = null; t.image.data = null; }; return t; }
 export function half34px(px, w, h) { const W = w >> 1, H = h >> 1, o = new Uint8Array(W * H * 4); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 4; c++) { const a = (y * 2 * w + x * 2) * 4 + c; o[(y * W + x) * 4 + c] = (px[a] + px[a + 4] + px[a + w * 4] + px[a + w * 4 + 4] + 2) >> 2; } return o; }
 export const isPhone34 = () => on34;
+export function wait34(p, ms, say) { const t = setInterval(say, ms), end = () => clearInterval(t); p.then(end, end); return p; } // 只提示、不設期限；真的失敗照樣往外丟
