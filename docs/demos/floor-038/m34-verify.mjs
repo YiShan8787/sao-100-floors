@@ -29,7 +29,18 @@ add('窄面才判為看不出來', thin34([[0, 0, 0], [5, 0, 0], [5, 0.05, 0]]) 
   const ph = mk({ shadow: false, lod: [[60, 8, true]] }); ph.cull(fr, cam); const s = sent(ph), a = area(s); add('手機的遠格面數變少，而且沒有破洞', s.length < I.length * 0.6 && Math.abs(a / 40000 - 1) < 0.08, `${I.length / 3} → ${s.length / 3} 面，面積 ${(a / 400).toFixed(1)}%`);
   cam.position.set(100, 0, 100); const near = mk({ shadow: false, lod: [[1e6, 8, true]] }); near.cull(fr, cam); add('距離內仍送完整的一份', tri(sent(near)) === all, `${sent(near).length / 3} 面`); ph.full(); add('整件送出時回到完整的一份', tri(sent(ph)) === all, `${sent(ph).length / 3} 面`); }
 
-// 4 等待：慢只提示，壞了才往外丟
+// 4 接縫：有起伏、有草地與岩石兩色的地面，外加疊在一起的摺邊。每一格換成精簡級後，外緣必須和完整級一模一樣，否則遠近相接處會裂開、看穿到後面
+{ const W = 60, P = [], C = [], I = [], hgt = (x, z) => 40 * Math.sin(x * 0.021) * Math.cos(z * 0.017) + 9 * Math.sin(x * 0.13 + z * 0.09); for (let z = 0; z <= W; z++) for (let x = 0; x <= W; x++) { P.push(x * 18, hgt(x * 18, z * 18), z * 18); C.push(...((x * 7 + z * 3) % 11 < 5 ? [0.3, 0.5, 0.2] : [0.5, 0.45, 0.4])); }
+  for (let z = 0; z < W; z++) for (let x = 0; x < W; x++) { const a = z * (W + 1) + x; I.push(a, a + W + 1, a + 1, a + 1, a + W + 1, a + W + 2); } for (let x = 0; x < W; x++) { const n = P.length / 3; for (const v of [x, x + 1]) { P.push(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], P[v * 3], P[v * 3 + 1] - 6, 0); C.push(0.3, 0.5, 0.2, 0.3, 0.5, 0.2); } I.push(n, n + 1, n + 2, n + 2, n + 1, n + 3); }
+  const g = new G(); g.setAttribute('position', new A(new Float32Array(P), 3)); g.setAttribute('color', new A(new Float32Array(C), 3)); g.setIndex(new A(new Uint32Array(I), 1)); const e = cells(T, { geometry: g, matrixWorld: null, onBeforeShadow() {}, onAfterShadow() {} }, 216, { shadow: false, lod: [[450, 36, true, true], [900, 60, true]] }), X = g.index.array;
+  const at = (i) => `${P[i * 3].toFixed(2)},${P[i * 3 + 1].toFixed(2)},${P[i * 3 + 2].toFixed(2)}`, rim = (s, n) => { const M = new Set(); for (let t = s; t < s + n; t += 3) for (let k = 0; k < 3; k++) { const a = at(X[t + k]), b = at(X[t + ((k + 1) % 3)]); if (a === b) continue; const q = a < b ? `${a}|${b}` : `${b}|${a}`; if (!M.delete(q)) M.add(q); } return [...M].sort().join(';'); };
+  const edge = (s, n) => { let m = 0; for (let t = s; t < s + n; t++) { const a = X[t] * 3, b = X[t % 3 === 2 ? t - 2 : t + 1] * 3; m = Math.max(m, Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2])); } return m; }; let bad = 0, long = 0, less = [0, 0]; for (const c of e.L) { const r = rim(c.s, c.n), m = edge(c.s, c.n); c.f.forEach(([s, n], l) => { if (rim(s, n) !== r) bad++; long = Math.max(long, edge(s, n) - m); less[l] += n / 3; }); }
+  add('遠近兩級相接處不裂：每格外緣和完整級相同', !bad, `${e.L.length} 格 × 2 級，不同的 ${bad} 格；${e.n / 3} → ${less.join('、')} 面`); add('併頂點後沒有被拉長的面', long < 60 * 2.5, `最多比原本長 ${long.toFixed(1)} m（最大一格 60 m）`); }
+
+// 5 近處的小件：花盆、木箱、燈柱這種由窄面圍成的，手機近級不能拆面（遠級才略過）
+{ const { readFileSync } = await import('node:fs'), read = (f) => readFileSync(new URL(f, import.meta.url), 'utf8'), h = (read('./m25-houses.js').match(/FINE \? thin34\(P, ([\d.]+)\)/) || [])[1], m = (read('./m31-near.js').match(/far \? [\d.]+ : ([\d.]+)/) || [])[1]; add('近級只略過 5 公分以下的面', +h > 0 && +h <= 0.05 && +m > 0 && +m <= 0.05, `房屋 ${h} m、增建小件 ${m} m`); }
+
+// 6 等待：慢只提示，壞了才往外丟
 { let said = 0; const v = await wait34(new Promise((r) => setTimeout(() => r('好'), 130)), 40, () => said++), n = said; await new Promise((r) => setTimeout(r, 100)); add('超過時限只提示、照樣等到完成，之後不再提示', v === '好' && n >= 2 && said === n, `提示 ${n} 次`);
   let err = ''; try { await wait34(Promise.reject(new Error('貼圖缺檔')), 40, () => {}); } catch (e) { err = e.message; } add('真的失敗照樣往外丟', err === '貼圖缺檔', err || '（沒有丟出）'); }
 
