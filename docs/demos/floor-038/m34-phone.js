@@ -1,4 +1,4 @@
-// AI-assisted（Claude Code，claude-opus-5-6）· 第 38 層 M34 手機版的省記憶體與省面數：開關與共用工具。電腦一律不啟用，輸出與原本相同。human_reviewed: false
+// AI-assisted（Claude Code，claude-opus-5-6）· 第 38 層 M34 手機版的省記憶體與省面數：開關與共用工具。電腦一律不啟用，輸出與原本相同。human_reviewed: true
 // 觸控裝置自動開（判斷同 m3.js）；網址 phone=0 關掉、phone=1 在電腦上試，方便前後對照。
 export function phone34(q) { const v = q && q.get('phone'); if (v === '0' || v === '1') return v === '1'; return (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) || (typeof navigator !== 'undefined' && /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)); }
 

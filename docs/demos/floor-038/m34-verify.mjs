@@ -1,4 +1,4 @@
-// AI-assisted（Claude Code，claude-opus-5-6）· 第 38 層 M34 手機版的純邏輯驗證（Node，不需瀏覽器與 three）。human_reviewed: false
+// AI-assisted（Claude Code，claude-opus-5-6）· 第 38 層 M34 手機版的純邏輯驗證（Node，不需瀏覽器與 three）。human_reviewed: true
 // 用法（在 docs/demos/floor-038）：node m34-verify.mjs。離開碼 1＝有失敗。three 只用到的幾個類別以假物件代替。
 const { phone34, thin34, pack34, short34, pick34, wait34 } = await import('./m34-phone.js'), { cells } = await import('./m25-cull.js'), rows = [], add = (n, ok, d) => rows.push([n, ok, d]);
 class V { constructor(x = 0, y = 0, z = 0) { this.set(x, y, z); } set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } setScalar(s) { return this.set(s, s, s); } copy(v) { return this.set(v.x, v.y, v.z); } applyMatrix4() { return this; } distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); } }
