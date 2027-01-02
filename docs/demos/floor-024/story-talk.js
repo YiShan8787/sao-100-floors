@@ -12,7 +12,7 @@ const names = {'dawn-harbor':'晨曦漁港','duel-island':'決鬥小島'};
 // `ctx`: player (a position in scene metres), store, listed (?flag), ride(placeId), flagged(name) after a switch is written, idle(), stone() for a stone within reach.
 export function talkStory(ctx, quest) {
   const {player,store} = ctx, story = ctx.story ?? createStory(store);
-  let synced = false, trip = null, boarding = null, hint = null, left = 0;
+  let synced = false, trip = null, boarding = null, hint = null, shown = '', left = 0;
   const on = () => readFlags(store,{listed:ctx.listed});
   const director = createDirector({story,apply(effect,skipped) {
     if (effect.route) quest.grantRoute?.();
@@ -68,6 +68,8 @@ export function talkStory(ctx, quest) {
       ['logbook',clues.logbook && !clues.buoy],['buoy',clues.buoy && !clues.logbook],['both',both],
       ['isle',both && !clues.route && near(player,isle,60)]].find(([key,fit]) => fit && !story.has('hint-'+key))?.[0];
   }
+  // A hint whose errand is done does not stay until its time is up.
+  const stale = key => { const c = quest.clues?.() ?? {}; return ({desk:c.logbook || c.buoy,logbook:c.buoy,buoy:c.logbook,both:c.route,isle:c.route})[key] ?? false; };
   function update(dt) {
     trip = quest.update(dt) ?? trip;
     // A win kept from before this switch existed still counts.
@@ -82,10 +84,10 @@ export function talkStory(ctx, quest) {
     }
     // The settings preset: every scene is skipped as it starts, the flags, items and records still land. The duel is the player's to accept and fight.
     if (director.playing && ctx.skipAll?.() && !duelScenes.includes(director.scene)) director.skip();
-    if (hint) { left -= dt; if (left <= 0) hint = null; }
-    else if (!busy) {
+    if (hint && ((left -= dt) <= 0 || stale(shown))) hint = null;
+    if (!hint && !busy) {
       const key = wanted();
-      if (key) { story.mark('hint-'+key); hint = hints[key]; left = hintSeconds; }
+      if (key) { story.mark('hint-'+key); hint = hints[shown = key]; left = hintSeconds; }
     }
     return trip;
   }

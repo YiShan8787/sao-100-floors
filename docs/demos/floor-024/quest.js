@@ -110,16 +110,19 @@ export function investigation(player, world, {name,spots}, clock, visible, chime
     return id && visible(id) ? id : null;
   }
   let trip, target;
+  // At the harbour with both clues and the ferry running: the boat lies there, nobody has to walk back through the town.
+  const aboard = () => state.done && !state2.obtained && player.x < -400 && Boolean(trip) && !trip.reasons.length;
   const labels = {logbook:'翻閱航簿',buoy:'拉近浮標',map:'查看路線圖'};
   function objective() {
     const [x,y] = spots.recorder.center;
     if (state.done) return state2.obtained ? '舊水閘 → 蘆葦淺灘北端 → 水閘石階'
-      : Math.hypot(player.x-x,player.z+y) < 40 ? '附近查看禾恩或裁判桌取得路線圖' : '出北橋門 → 東北步橋 → '+name+' · 找禾恩';
+      : aboard() ? '在船班牌搭渡船到'+name+'，找禾恩' : Math.hypot(player.x-x,player.z+y) < 40 ? '附近查看禾恩或裁判桌取得路線圖' : '出北橋門 → 東北步橋 → '+name+' · 找禾恩';
     // One thing at a time, the one `goal` points at.
     return state.has('logbook') ? '在晨曦漁港拉近南岸的紅色浮標' : '到晨曦漁港翻看條紋棚下的航簿';
   }
   // Where the current objective is and what stands there, for the maps and the marker in the picture.
   function goal() {
+    if (aboard()) return {x:-428,z:4.5,name:'船班牌'};
     if (state.done) return state2.obtained ? null : {x:spots.recorder.center[0],z:-spots.recorder.center[1],name:'禾恩'};
     return state.has('logbook') ? {x:-434,z:7.5,name:'紅色浮標'} : {x:-430,z:-2.5,name:'條紋棚'};
   }
@@ -156,7 +159,7 @@ export function investigation(player, world, {name,spots}, clock, visible, chime
         ? '澄翻開昨日第二班的空欄。「船夫說在南岸拋錨，纜繩上怎麼有北岸的白穗？」拓印的箭頭指向南方。'
         : '你拉緊繫繩。紅色尾帶在水下伸向北方，風停了也沒有轉向。',
       note:state.done
-        ? '昨日 ↓ 南　今日 ↑ 北\n回流改向了！'+(state2.obtained ? '和禾恩的圖對得上，下一站是舊水閘。' : '出北橋門走東北步橋，找決鬥小島的記錄員。')
+        ? '昨日 ↓ 南　今日 ↑ 北\n回流改向了！'+(state2.obtained ? '和禾恩的圖對得上，下一站是舊水閘。' : (aboard() ? '搭旁邊的渡船' : '出北橋門走東北步橋')+'，找決鬥小島的記錄員。')
         : logbook ? '昨日 ↓ 南' : '今日 ↑ 北'};
   }
   update();
