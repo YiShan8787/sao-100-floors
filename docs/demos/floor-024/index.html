@@ -115,6 +115,8 @@ body{user-select:none;-webkit-user-select:none}
 #combat kbd{font:700 15px/1 sans-serif;color:#8ce2d0}
 #combat b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;color:#ffda92;text-shadow:0 0 5px #000,0 0 3px #000}
 #combat b:empty{display:none}#combat button:has(b:not(:empty)) kbd,#combat button:has(b:not(:empty)) span{opacity:.35}
+/* The burst fills for a long time: on touch, where no key letter is shown, its name stays readable and the figure stands below it. */
+@media(pointer:coarse){#combat [data-act=burst]:not(.locked) b:not(:empty){place-items:end center;padding-bottom:6px;font-size:12px;line-height:1}#combat [data-act=burst]:not(.locked):has(b:not(:empty)) span{opacity:.8;transform:translateY(-5px)}}
 #combat .ready{border-color:#ffda92;box-shadow:0 0 12px #ffda92}#combat .locked{filter:grayscale(1);opacity:.75}#combat .locked b{font-size:14px}
 #combat{position:fixed;z-index:1;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px}
 @media (pointer:fine) and (hover:hover){#combat [data-act=attack],#combat [data-act=dodge]{display:none}body:has(#combat:not([hidden])) output[data-ready]{bottom:92px}}
