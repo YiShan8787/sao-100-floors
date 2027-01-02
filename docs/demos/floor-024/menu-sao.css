@@ -61,7 +61,7 @@ dialog.ac-menu::backdrop{background:radial-gradient(ellipse at center,#0f172a1c 
 .mslot.over{outline:2px solid var(--cy)}.mslot b{color:var(--cy2)}
 .ac-menu .mquick b{color:var(--cy2)}
 /* Quest log, settings and save */
-.mlog .mentry{padding:4px 0;border-top:1px solid var(--line)}
+.mlog .mentry{white-space:pre-line;padding:4px 0;border-top:1px solid var(--line)}
 .mrow2{display:flex;align-items:center;gap:8px;padding:4px 6px;min-height:46px;border-bottom:1px solid var(--line)}.mrow2>span{flex:1}.mrow2 b{min-width:5em;text-align:center;font-weight:600}
 .mrow2 .mval{min-width:72px;text-align:center}
 .mrow2 .mval[aria-pressed=true]{background:linear-gradient(135deg,#38bdf8,var(--cy2))}
