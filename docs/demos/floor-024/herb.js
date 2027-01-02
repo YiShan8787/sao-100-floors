@@ -148,7 +148,7 @@ export function createHerbs(ctx) {
   function brewPage() {
     const at = screen.at === 'tangli';
     return {title:(at ? '藥師棠梨' : herbalist.name)+'｜代調藥水',text:wallet$()+'\n拿藥草來，付手續費，當場調好；今天還能調 '+brewLeft()+' 瓶，和棠梨合計',note,chart:false,skip:true,next:'',
-      choices:[...Object.entries(recipes).map(([id,r]) => ({label:r.name+'　'+brewing.fee(id)+' Col：'+Object.entries(r.herbs).map(([h,n]) => names(h)+'×'+n).join('、')+(brewing.why(id) ? '（'+(reasons[brewing.why(id)] ?? '')+'）' : ''),to:'brew:'+id,icon:product[id]})),...(at && games() ? [{label:'請教代調',to:'teach:alchemy_tangli'}] : []),at ? back : menuBack]};
+      choices:[...Object.entries(recipes).map(([id,r]) => ({label:r.name+'　'+brewing.fee(id)+' Col',to:'brew:'+id,icon:product[id],about:Object.entries(r.herbs).map(([h,n]) => names(h)+'×'+n).join('、')+(brewing.why(id) ? '（'+(reasons[brewing.why(id)] ?? '')+'）' : '')})),...(at && games() ? [{label:'請教代調',to:'teach:alchemy_tangli'}] : []),at ? back : menuBack]};
   }
   function ask() {
     return {title:herbalist.name,text:herbalist.lines.way+'\n'+herbalist.lines.mist,note,chart:false,skip:true,next:'',choices:[menuBack]};
