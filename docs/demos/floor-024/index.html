@@ -118,7 +118,7 @@ body{user-select:none;-webkit-user-select:none}
 #combat{position:fixed;z-index:1;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:10px}
 @media (pointer:fine) and (hover:hover){#combat [data-act=attack],#combat [data-act=dodge]{display:none}body:has(#combat:not([hidden])) output[data-ready]{bottom:92px}}
 [data-hud=off] body>:not(canvas){display:none!important}
-@media(pointer:coarse),(max-width:640px){#hp,#lv{width:148px}#foes div{width:78px;font-size:11px}#minimap{width:96px;height:96px}aside{max-width:calc(100vw - 170px)!important}}
+@media(pointer:coarse),(max-width:640px){#hp,#lv{width:174px}#lv small{font-size:10.5px}#foes div{width:78px;font-size:11px}#minimap{width:96px;height:96px}aside{max-width:calc(100vw - 170px)!important}}
 @media(max-height:520px){:root{--mini-right:412px}#minimap{right:var(--mini-right);top:14px;width:80px;height:80px}}
 @media(pointer:coarse),(max-width:640px){output{right:8px;bottom:4px}body:has(output[data-ready]) output[data-ready]{display:none}aside{bottom:auto;top:109px;max-width:min(320px,85vw)}}
 @media(pointer:coarse) and (min-height:521px),(max-width:640px) and (min-height:521px){body:has(#hp:not([hidden])) aside{top:140px}}
