@@ -180,7 +180,7 @@ export function createScenes({ ctx, W, H, img, icon, asset, byUrl = () => null, 
       if (pics) ctx.drawImage(pics[0], cx + 7, cy + 18, 60, 60);
       else if (art) { ctx.drawImage(art, cx + 20, cy + 17, 34, 34); leafGlyph(cx + 37, cy + 68, 0, 0.55); }
       else leafGlyph(cx + 37, cy + 56, 0, 0.9);
-      text('圖鑑', cx + 5, cy + 15, 12, '#4a3518'); text(st.herb.name.slice(0, 5), cx + 5, cy + 92, 13, '#2a1d0c');
+      text('圖鑑', cx + 5, cy + 19, 12, '#4a3518', 64); text(st.herb.name.slice(0, 5), cx + 5, cy + 92, 13, '#2a1d0c', 64); // 手機字會放大，寬度不超出卡片
     } else {
       const B = Hb.base;
       if (ph === 'clear' || ph === 'tool') {

@@ -68,7 +68,7 @@ export function createMining(opts = {}) {
       if (s.holding) { const t = ((b.time - s.chargeAt) % 2) ; s.power = t <= 1 ? t : 2 - t; }
     },
     auto: () => ({ item: ore.item, name: ore.name }),
-    hints: () => ({ survey: ['點礦石邊緣敲擊，清脆聲代表裂縫'], strike: ['裂縫轉到頂端時放手下鎬', '力道停在綠區'] }[b.phase] || []),
+    hints: () => ({ survey: ['點礦石邊緣敲擊，清脆聲代表裂縫'], strike: ['裂縫轉到頂端時放手下鎬', '力道停在藍色那一段'] }[b.phase] || []),
   };
   return expose(b, impl);
 }

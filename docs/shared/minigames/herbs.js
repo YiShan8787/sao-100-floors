@@ -104,7 +104,7 @@ export function createHerbGathering(opts = {}) {
       }
     },
     auto: () => ({ item: herb.item, name: herb.name }),
-    hints: () => ({ find: [`特徵：${herb.feature || '對照圖鑑'}`], clear: ['按住撥土，土清乾淨就放手'], tool: [`這種要${m.label}`], extract: ['施力停在綠區，拖曳對準根的方向'] }[b.phase] || []),
+    hints: () => ({ find: [`特徵：${herb.feature || '對照圖鑑'}`], clear: ['按住撥土，土清乾淨就放手'], tool: [`這種要${m.label}`], extract: ['施力停在藍色那一段，拖曳對準根的方向'] }[b.phase] || []),
   };
   return expose(b, impl);
 }

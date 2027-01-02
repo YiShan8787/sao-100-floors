@@ -198,7 +198,7 @@ export function mountMinigamePanel(parent, game, o = {}) {
     ctx.fillStyle = FG; ctx.fillRect(x + w * Math.min(1, Math.max(0, v)) - 2, y - 4, 4, h + 8);
     if (label) { ctx.font = `${Math.round(14 * ui)}px system-ui`; ctx.fillText(label, x, y - 6, Math.max(w, W - x - 8)); }
   };
-  const text = (t, x, y, size = 16, c = FG) => { ctx.fillStyle = c; ctx.font = `${Math.round(size * ui)}px system-ui`; ctx.fillText(t, x, y, Math.max(40, W - x - 8)); };
+  const text = (t, x, y, size = 16, c = FG, max = W - x - 8) => { ctx.fillStyle = c; ctx.font = `${Math.round(size * ui)}px system-ui`; ctx.fillText(t, x, y, Math.max(40, max)); };
   const prop = (n, x, y, s) => { if (img[n]) ctx.drawImage(img[n], x - s / 2, y - s / 2, s, s); return !!img[n]; };
   scene = createScenes({ ctx, W, H, img, icon, asset, byUrl, reduced, o, game, bar, text, prop });
 
