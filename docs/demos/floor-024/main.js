@@ -1034,13 +1034,14 @@ const nearLayer = createNearLayer({scene,camera});
   timer.connect(document);
   const step = 1/60;
   let carried = 0, toldGuide = false, shownBook = false;
-  const boardFrom = new T.Vector3(), deckAt = new T.Vector3();
+  const boardFrom = new T.Vector3(), deckAt = new T.Vector3(), bow = {x:1.42,y:.08};
   let face = false;
   // The crossing: the player steps from the dock to the deck, stands on it while it sails, and is put ashore at the far dock.
   function ride() {
     if (!sail.active) return;
     const own = sailPose(sail.u,sail.back,world), lean = pose(own.x,own.z,elapsed,wind,own.yaw);
-    deckAt.set(own.x,lean.y+.4,own.z);
+    // In the open bow: the awning amidships is lower than the hero, who stood with their head through it.
+    deckAt.set(own.x+bow.x*Math.cos(own.yaw),lean.y+bow.y+bow.x*Math.sin(lean.pitch),own.z-bow.x*Math.sin(own.yaw));
     if (sail.phase === 'boarding') player.position.lerpVectors(boardFrom,deckAt,sail.boarding);
     else player.position.copy(deckAt);
     player.rotation.y = own.yaw+Math.PI;
