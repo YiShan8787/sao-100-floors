@@ -146,7 +146,7 @@ dialog.ac-menu::backdrop{background:radial-gradient(ellipse at center,#0f172a1c 
   dialog.ac-menu[data-page=map]:not(.solo) .panel{height:calc(100dvh - var(--safe-t) - var(--safe-b) - 92px)}
   #mapDialog{grid-template:"goal" auto "map" minmax(200px,1fr) "tools" auto "travel" auto "legend" auto "note" auto/minmax(0,1fr);gap:6px}
   #mapTools{grid-template-columns:44px 44px repeat(3,minmax(0,1fr))}#mapTools button,#mapTools button:nth-child(-n+2){grid-column:auto}
-  #travel{max-height:102px}
+  #travel{max-height:clamp(102px,17dvh,136px)}
   #mapLegend{grid-template-columns:repeat(4,auto);justify-content:space-between;padding-top:6px;font-size:12px;gap:3px 4px}#mapLegend li{gap:4px}
   #mapNote{min-height:0}
   .mbag{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) minmax(0,1fr) auto}.mlist{grid-row:3}.mdetail{grid-column:1;grid-row:4}
