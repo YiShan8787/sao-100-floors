@@ -267,6 +267,16 @@ export async function start() {
     for (const z of [-5,-2.6]) proxy([.22,3,.22],[x,2.3,z]);
   }
   proxy([5.2,.16,3.1],[-430,4.05,-3.8]);
+  // The trunks: behind the great tree of the duel island the whole picture was bark. The crowns stay see-through for the camera.
+  const trunk = ([x,y],low,high,tall) => {
+    const mesh = new T.Mesh(new T.CylinderGeometry(high,low,tall,10),new T.MeshBasicMaterial());
+    mesh.position.set(x,.8+tall/2,-y);
+    mesh.visible = false;
+    scene.add(mesh);
+    solids.push(mesh);
+  };
+  trunk(isle.spots.tree.center,2,1.6,5.4);
+  for (const {center} of land.props.filter(p => p.kind === 'willow')) trunk(center,.42,.42,3.6);
   // Testing the gate's own 220,000 triangles every frame cost up to 12 ms.
   for (const x of [-1.8,1.8]) proxy([1.4,5.6,1.8],[x,3.6,-4.5]);
   proxy([.5,1.8,.5],[3.7,1.7,-3.1]);
