@@ -1,6 +1,8 @@
 """Monsters in the open: fetched near a ground only, fought, won and lost against, no travel meanwhile, and nothing left behind."""
 import json
 
+from save_floor_024 import seed
+
 KNOWN = json.dumps(dict(version=1, places=["panareze", "reed-shore", "sunken-town"], routes=[], charts=[]))
 # Ground, its stone, a monster to look for, how high the hero stands beside it. The browser clock starts in the morning (ecology.js): crabs and wolves on the shore, snails and goblins among the planks.
 GROUNDS = [("reed-shore", (-5, 1460, .8), "wolf", .22), ("sunken-town", (1033, 1856.6, 1.4), "goblin", -.35)]
@@ -49,8 +51,7 @@ def beside(page, kind, height, away=3):
 
 def run(session):
     with session() as page:
-        page.evaluate("record => localStorage.setItem('floor-024:map',record)", KNOWN)
-        page.reload()
+        seed(page, {"floor-024:map": KNOWN})
         page.wait_for_function("window.test24 && document.querySelector('output').dataset.ready", timeout=120000)
         page.evaluate("() => { window.foes = () => test24.fight.probe().foes; }")
         # The page loads more files than the default timing buffer holds.
@@ -150,5 +151,11 @@ def lost(page, stone, kind, height):
     page.wait_for_function("test24.fight.probe().down > 0", timeout=90000)
     assert page.evaluate(TRAVEL, "panareze") == "rejected"
     page.wait_for_function(f"!test24.fight.probe().down && Math.hypot(test24.player.x-({stone[0]}),test24.player.z+{stone[1]}) < 1", timeout=20000)
-    assert page.evaluate("foes().all.every(f => f.state === 'rest' && f.health === f.spec.health)")
+    # The living are back at rest. The beaten have their wait in the save (field-loot.js) and come back after it, once he is twenty metres away.
+    assert page.evaluate("foes().all.every(f => f.alive ? f.state === 'rest' && f.health === f.spec.health : f.gone)")
+    beaten = page.evaluate("foes().all.filter(f => !f.alive).map(f => f.id)")
+    assert beaten or not page.evaluate("Boolean(test24.store.patchShared)"), "nobody beaten is back at once"
+    if beaten and kind == "wolf":  # at the other ground some live nearer to the stone than that
+        page.wait_for_function("ids => ids.some(id => foes().all.find(f => f.id === id)?.alive)", arg=beaten, timeout=100000)
+        assert page.evaluate("foes().all.every(f => !f.alive || f.health === f.spec.health)")
     page.wait_for_function("document.querySelector('#hp').hidden")
