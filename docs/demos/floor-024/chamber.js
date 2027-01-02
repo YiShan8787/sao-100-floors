@@ -422,7 +422,7 @@ export function createChamber(scene) {
     return {group,simple,kit,inner:[water,windows,sticks,rays,...swing,...drift],water,swing,drift,shaft,resources:[material,bronze,water.material,glow.material,flames.material,flames.material.map,shaft,shaft.map],sticks};
   }
   // What is not drawn while the hero is indoors. The road counts only while the arch cannot be seen.
-  let hidden = [], within = false;
+  let hidden = [];
   function shut(inside, road) {
     for (const o of hidden) o.visible = true;
     const names = [...lake,...road ? [] : ['causeway-kit']];
@@ -450,7 +450,8 @@ export function createChamber(scene) {
   const api = {
     barrier, prepare,
     get loaded() { return Boolean(room); },
-    get inside() { return within; }, // the hero is in the room or its hall
+    // How many metres behind the arch of the hall somebody indoors stands, 0 outside.
+    within: p => room && indoors(p) ? -p.z-cy-walls.hall[1] : 0,
     get bells() { return room?.swing ?? []; },
     get logs() { return room?.drift ?? []; },
     get water() { return uniforms.uWater.value; },
@@ -462,7 +463,7 @@ export function createChamber(scene) {
     update(player, level, {time, camera, night = 0}) {
       uniforms.uNight.value = night;
       uniforms.uCool.value.lerpColors(cool,moon,night);
-      const inside = within = Boolean(room && indoors(player));
+      const inside = room && indoors(player);
       if (camera) {
         outside ??= camera.far;
         const far = inside ? 160 : outside;
