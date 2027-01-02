@@ -182,7 +182,7 @@ export function createBoard(ctx) {
   function goal(card) {
     const type = kindOf(card), p = card.params, d = card.progress;
     if (type === 'patrol') return '走到「'+(routeNames[p.route] ?? p.route)+'」的兩端（'+(d.a ? '一端到了' : '還沒到')+'、'+(d.b ? '另一端到了' : '還沒到')+'）';
-    if (type === 'talk') return '和'+p.who.map(id => names[id]).join('、')+'說話（已問 '+(d.told?.length ?? 0)+'/'+p.who.length+'）';
+    if (type === 'talk') return '和'+p.who.map(id => names[id]).join('、')+'說話'+(p.who.length > 1 ? '（已問 '+(d.told?.length ?? 0)+'/'+p.who.length+'）' : '');
     if (type === 'search') return '到'+spots[p.spot].area+'，調查'+spots[p.spot].label.replace('查看','')+(d.found ? '（已調查）' : '');
     if (type === 'gather') return '親手採集'+itemName(p.item)+' ×'+need(card)+(spec(card).night ? '（夜間）' : '')+(spec(card).low ? '（退水時）' : '')+'（已採 '+Math.min(d.n ?? 0,need(card))+'，背包現有 '+bag.count(p.item)+'）';
     if (type === 'fish') return '在'+(zoneNames[spec(card).zone] ?? '')+'親手釣到'+itemName(p.item)+' ×'+need(card)+'（'+spec(card).hours.join('–')+' 時）（已釣 '+Math.min(d.n ?? 0,need(card))+'，背包現有 '+bag.count(p.item)+'）';
