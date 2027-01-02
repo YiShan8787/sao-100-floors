@@ -896,6 +896,7 @@ const nearLayer = createNearLayer({scene,camera});
     if (!cut) side = null;
     if (cut && !book.open) cut.foe ? showChief(cut) : closeUp(cut.share);
     if (book.open) besideBook();
+    else if (camera.view?.enabled) camera.clearViewOffset();
     const point = [p.x,-p.z];
     zone = zones.at(point,zone?.id);
     const road = zone.id ? null : land.road(...point);
@@ -948,10 +949,8 @@ const nearLayer = createNearLayer({scene,camera});
     }).reduce((a,b) => b.far > a.far+.2 ? b : a);
     camera.position.copy(target).add(room.at.setLength(room.far));
     camera.lookAt(target);
-    // Aims past the hero, which moves him to the free part.
-    const high = far*Math.tan(camera.fov*Math.PI/360);
-    camera.translateX(-x*high*camera.aspect);
-    camera.translateY(-y*high);
+    // The picture is shifted, not the camera: on an upright phone he stands above the page, and a camera lowered by that much was under the ground.
+    camera.setViewOffset(innerWidth,innerHeight,-x*innerWidth/2,y*innerHeight/2,innerWidth,innerHeight);
   }
   scene.traverse(object => {
     if (!object.isMesh || object.material === water || object.material.isShaderMaterial) return;

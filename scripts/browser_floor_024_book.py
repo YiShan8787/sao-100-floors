@@ -4,7 +4,7 @@ from playwright.sync_api import expect
 READY = "window.slot=6; test24.teleport(114.7,-34); test24.face(Math.PI-.3)"
 BOXES = """() => [...document.querySelectorAll('#book button')].filter(b => !b.hidden).map(b => {
   const {width,height} = b.getBoundingClientRect(); return [b.textContent,width,height]; }).filter(([,w,h]) => w < 47.9 || h < 47.9)"""
-FREE = "() => { const {x,y} = test24.player.clone().setY(test24.player.y+1).project(test24.camera), r = document.querySelector('#menu').getBoundingClientRect(); return {x:(x+1)/2*innerWidth,y:(1-y)/2*innerHeight,right:r.right,top:r.top}; }"
+FREE = "() => { if (test24.camera.position.y < test24.player.y+.3) throw Error('the camera is under the ground'); const {x,y} = test24.player.clone().setY(test24.player.y+1).project(test24.camera), r = document.querySelector('#menu').getBoundingClientRect(); return {x:(x+1)/2*innerWidth,y:(1-y)/2*innerHeight,right:r.right,top:r.top}; }"
 
 
 def legacy(page):
