@@ -783,7 +783,11 @@ export async function createFight({quality = () => 'laptop', player, hero, scene
     // While one of those with a close-up is fought.
     get chief() { return !down && Boolean(foes.engaged && foes.foes?.all.some(foe => entrances[foe.kind] && foe.fighting && foe.state !== 'calm')); },
     // What the interface makes room for: 'field' in any fight, 'chief' with the fixed bar, null when it is over.
-    get fold() { return down || !foes.engaged ? null : foes.foes?.all.some(foe => chiefs.has(foe.kind) && foe.fighting && foe.state !== 'calm') ? 'chief' : 'field'; },
+    get fold() {
+      if (down || !foes.engaged) return null;
+      const at = foes.foes?.all.filter(foe => foe.fighting) ?? []; // a quiet one beside the road takes neither the quest box nor the prompt to pick things up
+      return at.some(foe => chiefs.has(foe.kind) && foe.state !== 'calm') ? 'chief' : at.length ? 'field' : null;
+    },
     press:on => cinema.press(on),
     get notice() { return clock-told < reading ? message : ''; },
     // Numbers float at a share of the picture's width and height.
