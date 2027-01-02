@@ -73,3 +73,17 @@ test('on the page: comes gently, goes at once for a panel, and is taken away', (
   mark.dispose();
   assert.ok(mark.node.removed);
 });
+
+test('at the edge it stands clear of a panel that grows over it, in every frame', () => {
+  const node = () => { const n = {style:{},dataset:{},hidden:false,offsetWidth:117,offsetHeight:24,append() {},setAttribute() {},remove() {}}; return n; };
+  const body = node(), panels = [], mark = createGoalMark({doc:{createElement:node,body,head:body},avoid:() => panels,view:() => size});
+  const goal = {x:-3,y:0,behind:false,distance:900,name:'目標'}, step = () => mark.update(goal,1/60);
+  for (let i = 0; i < 60; i++) step();
+  panels.push({x:10,y:60,w:200,h:110});
+  for (let i = 0; i < 15; i++) step(); // until the boxes are read again
+  for (let i = 0; i < 60; i++) {
+    step();
+    const [x,y] = mark.node.style.transform.match(/[-\d.]+/g).map(Number);
+    assert.ok(!overlaps({x,y},panels[0]),'frame '+i+' at '+y);
+  }
+});

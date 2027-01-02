@@ -98,7 +98,9 @@ export function createGoalMark({doc = document, parent = doc.body, avoid = () =>
       if (!at) return hide();
       if (node.dataset.side !== at.side) { node.dataset.side = at.side; last = null; box = null; }
       // At an edge it slides aside; over the goal it stays on it.
-      const y = last === null || !at.side ? at.y : last+(at.y-last)*Math.min(1,10*dt);
+      // Where a panel has grown over its old place it does not slide out from under it but stands clear at once.
+      const slid = last === null || !at.side ? at.y : last+(at.y-last)*Math.min(1,10*dt);
+      const y = [...taken,...keep].some(r => hits({x:at.x,y:slid,...box},r,0)) ? at.y : slid;
       last = y;
       node.style.transform = `translate(${at.x.toFixed(1)}px,${y.toFixed(1)}px)`;
       node.style.opacity = shown.toFixed(2);
