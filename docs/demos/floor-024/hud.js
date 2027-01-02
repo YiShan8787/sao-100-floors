@@ -681,12 +681,14 @@ export function createPages(canvas, drop) {
     const key = JSON.stringify(dialog.choices ?? []), box = find('#clueChoices');
     if (key !== asked) {
       asked = key;
-      box.replaceChildren(...(dialog.choices ?? []).map(({label,to,icon,big}) => {
+      box.replaceChildren(...(dialog.choices ?? []).map(({label,to,icon,big,about}) => {
         const button = document.createElement('button');
         button.type = 'button';
         if (big) button.className = 'big';
         button.textContent = label;
         stamp(button,icon);
+        // What the thing does, on its own button: a list of them above the buttons pushed the last ones off a phone.
+        if (about) button.append(Object.assign(document.createElement('small'),{textContent:about}));
         button.onclick = () => send({id:'story.choose',to});
         return button;
       }));

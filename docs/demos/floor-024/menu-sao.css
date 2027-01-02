@@ -160,6 +160,8 @@ dialog.ac-menu::backdrop{background:radial-gradient(ellipse at center,#0f172a1c 
 #quick button{display:flex;align-items:center;gap:4px}#quick button .ico{width:24px;height:24px}
 #inspect .ico{width:24px;height:24px;vertical-align:middle;margin-right:6px}
 #clueChoices .ico{width:28px;height:28px;vertical-align:middle;margin-right:8px}
+#clueChoices button:has(small){display:grid;grid-template-columns:auto minmax(0,1fr);flex:1 1 300px;align-items:center;column-gap:10px;padding:6px 10px;text-align:left}#clueChoices button:has(small) .ico{grid-row:1/3;margin:0}
+#clueChoices small{grid-column:2;font-size:12px;font-weight:400;line-height:1.4;opacity:.85}
 @media(max-height:520px){.ico{width:26px;height:26px}.mpick{min-height:36px}#quick button .ico{width:20px;height:20px}}
 /* The cold fog at the screen edge in the year-end cold snap; the ginger soup lowers it for a while. */
 #cold{display:none}

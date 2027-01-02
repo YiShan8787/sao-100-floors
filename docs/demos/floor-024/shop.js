@@ -63,8 +63,8 @@ export function createShop(ctx) {
   }
   function buy(id) {
     const shelf = stock[id], list = Object.keys(stores[id].stock);
-    return {title:stores[id].name+'｜買東西',text:wallet$()+'\n'+list.map(i => consumables[i].name+'：'+consumables[i].text).join('\n'),note,chart:false,skip:true,next:'',
-      choices:[...list.map(i => ({label:consumables[i].name+'　'+consumables[i].price+' Col（'+(shelf[i] ? '餘 '+shelf[i] : '售完')+'）',to:'buy:'+i,icon:i})),{label:'返回',to:'menu'}]};
+    return {title:stores[id].name+'｜買東西',text:wallet$(),note,chart:false,skip:true,next:'',
+      choices:[...list.map(i => ({label:consumables[i].name+'　'+consumables[i].price+' Col（'+(shelf[i] ? '餘 '+shelf[i] : '售完')+'）',to:'buy:'+i,icon:i,about:consumables[i].text})),{label:'返回',to:'menu'}]};
   }
   function sell() {
     const held = bag.items('material').filter(i => sells[i.id] && have(i.id) > 0);
