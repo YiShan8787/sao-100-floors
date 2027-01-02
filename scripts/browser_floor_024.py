@@ -265,8 +265,8 @@ def check(browser, url, mobile, long_walk):
 def failures(browser,url):
     page = browser.new_page()
     page.route("**/floor-024/main.js",instrument)
-    # Neither the floor's own save nor the shared one (IndexedDB) can be written.
-    page.add_init_script("Storage.prototype.setItem=IDBObjectStore.prototype.put=()=>{throw new DOMException('quota')}")
+    # The shared save cannot be opened, so the floor's own is used, and that one cannot be written.
+    page.add_init_script("Storage.prototype.setItem=IDBFactory.prototype.open=()=>{throw new DOMException('quota')}")
     ready(page,url)
     for point in [[-430,0],[-434,6]]:
         page.evaluate("([x,z])=>test24.teleport(x,z)",point)
