@@ -1,5 +1,7 @@
 """The duel island: its rocks and plants load near the island only and are let go again, a trip there waits for them,
 the bank stops a walker without closing the ring, and the island with its tree keeps its budget."""
+from save_floor_024 import seed
+
 HERE = "(() => { let there = false; review24.scene.traverse(o => { if (o.name === 'Duel isle') there = true; }); return there; })()"
 # Draws and triangles of a frame with and without the island's scenery and its tree, shadows included.
 COST = """async () => {
@@ -74,8 +76,7 @@ def costs(page, most, name):
 
 def run(opened):
     with opened() as page:
-        page.evaluate(f"localStorage.setItem('floor-024:map','{KNOWN}')")
-        page.reload()
+        seed(page, {"floor-024:map": KNOWN})
         page.wait_for_function("window.test24", timeout=120000)
         asked = []
         page.on("request", lambda r: asked.append(r.url) if "isle.glb" in r.url else None)

@@ -1,6 +1,8 @@
 """The skill book with real keys, clicks and fingers: opening, the demonstration beside it, another skill put on and used."""
 from playwright.sync_api import expect
 
+from save_floor_024 import KV, look, seed
+
 READY = "window.slot=6; test24.teleport(114.7,-34); test24.face(Math.PI-.3)"
 BOXES = """() => [...document.querySelectorAll('#book button')].filter(b => !b.hidden).map(b => {
   const {width,height} = b.getBoundingClientRect(); return [b.textContent,width,height]; }).filter(([,w,h]) => w < 47.9 || h < 47.9)"""
@@ -9,8 +11,7 @@ FREE = "() => { const {x,y} = test24.player.clone().setY(test24.player.y+1).proj
 
 def legacy(page):
     """A save from before the mastery record keeps every skill learned, so these checks can put any skill on."""
-    page.evaluate("localStorage.clear(); localStorage.setItem('floor-024:flags','{\"version\":1,\"flags\":[]}')")
-    page.reload()
+    seed(page, {"floor-024:flags": {"version": 1, "flags": []}})
     page.wait_for_function("document.querySelector('output').dataset.ready === 'true'",timeout=90000)
 
 
@@ -60,10 +61,11 @@ def desktop(session):
         expect(page.locator("#wear")).to_be_disabled()
         expect(page.locator("#wear")).to_be_enabled(timeout=15000)
         page.keyboard.press("Escape")
-        kept = page.evaluate("(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:loadout']")
+        kept = look(page, KV + "['floor-024:loadout']")
+        assert kept
         page.reload()
         page.wait_for_function("document.querySelector('output').dataset.ready === 'true'",timeout=90000)
-        assert page.evaluate("(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:loadout']") == kept
+        assert look(page, KV + "['floor-024:loadout']") == kept
         page.evaluate(READY)
         expect(page.locator("[data-act=main] span")).to_have_text(name)
         print(f"  desktop: {name} put on, used and kept")

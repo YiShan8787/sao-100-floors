@@ -1,4 +1,6 @@
 """The reed shore: loads near the player only, is let go again, can be walked from the stone down to the mud, and keeps its budget."""
+from save_floor_024 import seed
+
 HERE = "(() => { let there = false; review24.scene.traverse(o => { if (o.name === 'Reed shore') there = true; }); return there; })()"
 # Draws and triangles of a frame with and without the ground, shadows included.
 COST = """async () => {
@@ -87,8 +89,7 @@ def moods(page):
 
 def run(opened):
     with opened() as page:
-        page.evaluate(f"localStorage.setItem('floor-024:map','{KNOWN}')")
-        page.reload()
+        seed(page, {"floor-024:map": KNOWN})
         page.wait_for_function("window.test24", timeout=120000)
         asked = []
         page.on("request", lambda r: asked.append(r.url) if "reed.glb" in r.url else None)
