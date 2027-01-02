@@ -7,7 +7,7 @@ import { portraitOf } from './portraits.js';
 import { createMenu as createSheet, symbol } from '../../shared/aincrad-ui/menu.js';
 import { unlockOnTap } from '../../shared/phone/sound.js';
 import { createBossBar, createFightFold } from '../../shared/status-hud/boss-bar.js';
-import { promptWords } from '../../shared/status-hud/keys.js';
+import { byDevice, promptWords } from '../../shared/status-hud/keys.js';
 
 const moves = {KeyW:'move.forward',KeyA:'move.left',KeyS:'move.back',KeyD:'move.right',ArrowUp:'move.forward',ArrowDown:'move.back'};
 const fires = {KeyF:{id:'world.interact'},KeyM:{id:'ui.map'},KeyC:{id:'ui.character'},KeyB:{id:'ui.inventory'},
@@ -817,7 +817,7 @@ export function createPages(canvas, drop) {
         box.append(node);
         quickButtons.set(id,node);
       }
-      const node = quickButtons.get(id), label = (slot ? slot+' ' : '')+name+' ×'+count+(left ? ' '+left : '');
+      const node = quickButtons.get(id), label = (slot ? byDevice('ZXV'[slot-1]+' · ','') : '')+name+' ×'+count+(left ? '（'+left+' 秒）' : '');
       if (node.lastChild.textContent !== label) node.lastChild.textContent = label;
       node.classList.toggle('wait',left > 0);
     }
