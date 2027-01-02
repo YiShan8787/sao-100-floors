@@ -169,7 +169,7 @@ export function createLife(ctx) {
         ...(fishing.kit < kits.length ? [{name:'life:kit',...kitDesk,label:fishing.kit < 1 ? '向澄領取第一套釣具' : '向澄換'+kits[fishing.kit].tier+'級釣具（'+kits[fishing.kit].price+' Col）'}] : []),
         ...(!mining.pick ? [{name:'life:pick',...pickDesk,label:'向岱衡買礦鎬（'+pickPrice+' Col）'}] : []),
         ...fishingSpots.filter(s => !s.postBoss || ctx.bossDown?.()).map(s => ({name:'life:fish:'+s.zone,center:[s.x,s.y],reach,label:'釣魚（'+s.name+'）'})),
-        ...ores.map(o => ({name:'life:ore:'+o.id,center:[o.x,o.y],reach,label:'採礦：'+o.name+(veinState(o) === 'ready' ? '' : '（'+(veinState(o) === 'spent' ? '今天挖完了' : '還沒鬆開')+'）')}))
+        ...ores.map(o => ({name:'life:ore:'+o.id,center:[o.x,o.y],reach,label:'採礦\n'+o.name+(veinState(o) === 'ready' ? '' : '\n'+(veinState(o) === 'spent' ? '今天挖完了' : '晚點再來'))}))
       ];
     },
     // Marks for the map: one per fishing spot and vein.

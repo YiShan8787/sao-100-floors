@@ -48,7 +48,7 @@ export function createLoot(scene, bag) {
     // The prompt of the nearest piece in reach, or null.
     prompt(p) {
       const piece = nearest(p);
-      return piece ? {target:'loot',label:'拾取 '+(items[piece.id]?.[0] ?? piece.id),item:piece.id} : null;
+      return piece ? {target:'loot',label:'拾取\n'+(items[piece.id]?.[0] ?? piece.id),item:piece.id} : null;
     },
     // Takes it into the bag. {ok, id, name, rare}, or null when nothing is in reach; ok is false when the bag is full.
     take(p) {
