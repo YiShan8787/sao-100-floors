@@ -56,6 +56,7 @@ dialog form {margin-top:1rem;text-align:right}
 #loadAsk p {margin:0}
 #loadAsk div {display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end;margin-top:1rem}
 #loadAsk button {min-height:44px;padding:0 1.2rem}
+@media(max-height:520px){#clueDialog>svg{height:min(42dvh,170px)}} /* the route map leaves room for its heading and button */
 @media(max-height:520px){aside {padding:.3rem;font-size:.8rem}h1{font-size:1rem}}
 #stick {position:fixed;bottom:6%;left:6%;width:120px;height:120px;background:#09253288;
   border:1px solid #fffc;border-radius:50%;touch-action:none;display:grid;place-items:center}
