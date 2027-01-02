@@ -439,12 +439,20 @@ const nearLayer = createNearLayer({scene,camera});
   let dayBoard = null, winter = null, warmLeft = 0;
   const sail = createSail();
   let lastTrip = null;
+  // They talk south of the great tree and the ring lies north of it: the player steps into the ring, and 岳 begins across its middle.
+  // From the west neither the tree nor the table is in the way of the camera.
+  const enterRing = () => {
+    const [x,y] = isle.ring.center;
+    player.position.set(x-3.2,footing({city,land})(x-3.2,-y) ?? player.position.y,-y);
+    player.rotation.y = Math.PI;
+    actions.face(Math.PI);
+  };
   const quest = talkStory({get board() { return dayBoard; },get shop() { return shop; },get winter() { return winter; },get smithy() { return smithy; },get herbs() { return herbs; },get extras() { return [chests,rulers,pets,life]; },objective:() => sail.active && !sail.back && !quest.done2() ? '搭渡船去決鬥小島找禾恩' : null,player:player.position,store,listed:params.get('flag'),skipAll:() => settings.get('skipStory'),ride:id => {
       const why = travel.canBoard(id) || sail.start({to:id,back:id === 'dawn-harbor',reasons:lastTrip?.reasons ?? []});
       if (why) progress.say(why); else { sfx.play('ferry-whistle'); boardFrom.copy(player.position); face = true; }
       return why;
     },flagged:name => live.add(name),
-    duel:mode => (started => { if (started) sfx.play('duel-countdown'); return started; })(wilds?.duel({ring:{x:isle.ring.center[0],z:-isle.ring.center[1],r:isle.ring.radius-.6},stand:(x,z) => footing({city,land})(x,z) ?? 0,mode,share:() => vitals.now/vitals.max}) ?? false),
+    duel:mode => (started => { if (started) { sfx.play('duel-countdown'); enterRing(); } return started; })(wilds?.duel({ring:{x:isle.ring.center[0],z:-isle.ring.center[1],r:isle.ring.radius-.6},stand:(x,z) => footing({city,land})(x,z) ?? 0,mode,share:() => vitals.now/vitals.max}) ?? false),
     idle:() => !book.open && !mapOpen && !travel.moving && !sail.active && !foes.engaged && !fight.trouble,stone:() => Boolean(travel.near()),beaten:() => readRecord(store).beaten},folks);
   const map = createMapState(charted,() => store,review);
   const miniCanvas = document.createElement('canvas'), fullCanvas = document.createElement('canvas');
@@ -567,7 +575,7 @@ const nearLayer = createNearLayer({scene,camera});
     const view = quest.view(), {notice,points,blocked} = travel.view();
     if (Boolean(view.dialog) && !talking) sfx.play('dialogue-start');
     talking = Boolean(view.dialog);
-    hud.render({...view,prompt:sail.phase === 'sailing' ? {target:'sail',label:'加快航行'} : view.prompt ?? (fight.fold ? null : progress.prompt(player.position) ?? travel.near()),fold:fight.fold,party:hero.party(),message:[hero.message,map.warning,quest.story.warning,herbs.message,herbs.warning,chests.warning,rulers.warning,rulers.message,pets.warning,pets.message,growth.warning,bag.warning,wallet.warning,shop.warning,stallDesk.warning,notice,wilds?.notice,fight.notice,roomy() && !fight.fold && quest.hint(),...progress.lines.filter(line => line !== guideHint || !fight.fold)].filter(Boolean).join('\n'),growth:progress.view(),effects:status.view(),wallet:wallet.col,quick:items.bar(),menu:menu.view(),
+    hud.render({...view,prompt:sail.phase === 'sailing' ? {target:'sail',label:'加快航行'} : wilds?.duelling ? null : view.prompt ?? (fight.fold ? null : progress.prompt(player.position) ?? travel.near()),fold:fight.fold,party:hero.party(),message:[hero.message,map.warning,quest.story.warning,herbs.message,herbs.warning,chests.warning,rulers.warning,rulers.message,pets.warning,pets.message,growth.warning,bag.warning,wallet.warning,shop.warning,stallDesk.warning,notice,wilds?.notice,fight.notice,roomy() && !fight.fold && quest.hint(),...progress.lines.filter(line => line !== guideHint || !fight.fold)].filter(Boolean).join('\n'),growth:progress.view(),effects:status.view(),wallet:wallet.col,quick:items.bar(),menu:menu.view(),
       place:placeLabel,crossing,cold:coldLevel,combat:book.open ? null : fight.view(camera),hp:arena || foes.engaged || vitals.now < vitals.max ? {now:vitals.now,max:vitals.max} : null,book:book.view(active()),sound:sound.on,mapOpen,mapNote,ready,status:'',
       mapGoal:mapOpen ? goalNow() : null,mapLegend:legend,travel:{points,chosen,blocked}});
   }
@@ -589,7 +597,7 @@ const nearLayer = createNearLayer({scene,camera});
   }
   if (shoot) { Object.assign(shoot.api,{stand:(x,y,yaw) => arrive({arrive:[x,y],level:footing({city,land})(x,-y) ?? .8,yaw}),select:slot => hero.select(slot),party:() => hero.party(),player}); Object.defineProperty(shoot.api,'ready',{get:() => ready}); }
   const actions = createActions({
-    'world.interact':() => sail.active ? sail.hurry() : quest.target() ? quest.inspect() : fight.fold ? false : progress.prompt(player.position) ? progress.take(player.position) : travel.near() ? toggleMap() : false,
+    'world.interact':() => sail.active ? sail.hurry() : wilds?.duelling ? false : quest.target() ? quest.inspect() : fight.fold ? false : progress.prompt(player.position) ? progress.take(player.position) : travel.near() ? toggleMap() : false,
     ...fight.handlers,
     'party.select':e => hero.select(e.slot),
     'sound.toggle'() { sound.toggle(); music.mute(!sound.on); },
@@ -1120,7 +1128,7 @@ const nearLayer = createNearLayer({scene,camera});
     if (!groupPhoto?.busy) fight.update(paused() && !book.open ? 0 : dt,carried/step,camera);
     const trip = quest.update(dt);
     lastTrip = trip;
-    outline.update(quest.target(),dt,paused());
+    outline.update(wilds?.duelling ? null : quest.target(),dt,paused());
     wind = T.MathUtils.damp(wind ?? trip.wind,trip.wind,1.2,dt);
     updateLeaves(elapsed,wind);
     ambience(wind);
