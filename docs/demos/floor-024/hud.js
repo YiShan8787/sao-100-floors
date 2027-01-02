@@ -671,7 +671,10 @@ export function createPages(canvas, drop) {
     find('#clueClose').hidden = live;
     find('#clueSteps').hidden = !live;
     find('#clueNext').hidden = !dialog.next;
-    find('#clueSkip').hidden = !dialog.skip;
+    // A scene can be skipped. At a counter there is nothing to skip: 離開 closes it, as 先不了 does a lesson, and its inner pages get a button of their own for that.
+    const labels = (dialog.choices ?? []).map(c => c.label), skip = find('#clueSkip');
+    skip.hidden = !dialog.skip || labels.includes('離開') || labels.includes('先不了') || labels.includes('知道了');
+    skip.firstChild.data = labels.includes('返回') || dialog.next === '返回' ? '關閉' : '跳過';
     text('#clueNext',dialog.next);
     meterBar(dialog.meter);
     dialBar(dialog.dial);

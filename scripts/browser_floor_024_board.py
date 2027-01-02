@@ -24,13 +24,13 @@ def run(opened):
         # The starter card: take it, look at the board again, hand it in at the board and get the potions.
         page.locator("#clueChoices button").first.tap()
         page.locator("#clueChoices button", has_text="接取").tap()
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         open_board(page)
         page.locator("#clueChoices button", has_text="歡迎來到 24 層").tap()
         page.locator("#clueChoices button", has_text="交件").tap()
         page.wait_for_function("test24.bag.count('potion') >= 2", timeout=5000)
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         open_board(page)
         cards = [b for b in page.locator("#clueChoices button").all_inner_texts() if b.startswith("「")]
@@ -39,7 +39,7 @@ def run(opened):
         page.locator("#clueChoices button", has_text="接取").tap()
         taken = [c for c in page.evaluate(STATE)["cards"] if c["state"] == "taken"]
         assert len(taken) == 1, taken
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         day = page.evaluate(STATE)["day"]
         page.reload()

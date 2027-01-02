@@ -49,7 +49,7 @@ def run(opened):
         assert "共得 54 Col" in page.locator("#clueDialog").inner_text()
         tap(page, "確認賣出")
         assert page.evaluate(WALLET) == 874
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         page.reload()
         page.wait_for_function("window.test24 && document.querySelector('output').textContent.includes('WASD')", timeout=90000)
@@ -82,14 +82,14 @@ def run(opened):
         tap(page, "住宿")
         assert page.evaluate("test24.vitals.now") == page.evaluate("test24.vitals.max")
         assert page.evaluate(WALLET) == 524
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         # The grocer is open at night; the merchant is not.
         night(page)
         stand(page, "grocer", "雜貨店")
         assert "買東西" in page.locator("#clueChoices").inner_text()
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         stand(page, "merchant", "旅行商人")
         assert "休息中" in page.locator("#clueDialog").inner_text()

@@ -85,7 +85,7 @@ def run(opened):
         assert page.evaluate("test24.gear.pieces()[0].level") == 1, "+1 never fails"
         assert page.locator("#clueCards .plus").inner_text() == "+1"
         page.screenshot(path=str(SHOTS / "smithy-enhanced.png"))
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         # The equipment page: wear, and the numbers change.
@@ -123,7 +123,7 @@ def run(opened):
         assert page.evaluate("test24.gear.free('silver')") == page.evaluate("test24.bag.count('silver')") - 4
         assert page.evaluate("test24.gear.craft('s2').text").count("有鎖定") == 1
         page.evaluate("test24.gear.reserve('silver',0)")
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         # Damage the piece, then the repair in the shop.
@@ -136,7 +136,7 @@ def run(opened):
         col = page.evaluate("test24.wallet.col")
         tap(page, "岸尺")
         assert page.evaluate("test24.wallet.col") == col - cost
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         # The tailor: armour and the first-kill commission.
@@ -151,7 +151,7 @@ def run(opened):
         tap(page, "訂製回聲舷扣")
         page.screenshot(path=str(SHOTS / "tailor-echo.png"))
         assert page.evaluate("test24.gear.echoMade") is True
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         # It all survives a reload, and the portrait page still fits.

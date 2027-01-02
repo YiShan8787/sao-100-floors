@@ -18,7 +18,7 @@ def inside(page):
 
 
 def close(page):
-    page.locator("#clueSkip").tap()
+    page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
     page.wait_for_function(f"!({OPEN})", timeout=5000)
 
 

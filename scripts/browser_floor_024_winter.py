@@ -62,7 +62,7 @@ def run(opened):
         page.locator("#inspect").tap()
         page.wait_for_function(OPEN, timeout=5000)
         assert "預覽模式" in page.locator("#clueDialog").inner_text()
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         page.evaluate("test24.teleport(-22.2,-1452.2)")
@@ -71,7 +71,7 @@ def run(opened):
         page.locator("#inspect").tap()
         page.wait_for_function(OPEN, timeout=5000)
         assert page.evaluate("test24.winter.horn"), "the line is cut once and the horn is in hand"
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function("test24.crabLead.gone", timeout=20000)
         page.evaluate("test24.teleport(-17,-1455)")
         page.wait_for_function("test24.winterScene.sheets.visible", timeout=10000)

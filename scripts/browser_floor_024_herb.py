@@ -54,7 +54,7 @@ def run(opened):
         page.screenshot(path=str(WORK_DIR / "batch43-shots/brew-bar-phone.png"))
         tap(page, "停")
         assert page.evaluate("test24.bag.count('potion')") == 1
-        page.locator("#clueSkip").tap()
+        page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 
         # Drinking it: the heal runs, and the herb pick is saved.
