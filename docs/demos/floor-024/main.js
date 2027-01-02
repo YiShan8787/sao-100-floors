@@ -103,6 +103,8 @@ import { mergeFlat } from './flat-merge.js';
 import { landmarks } from './landmarks.js';
 import { shadowProxy, farShape } from './shadow-proxies.js';
 import { distant, lightShadow } from './fewer.js';
+import { createLakeRest } from './lake-rest.js';
+import { leanShadow } from '../../shared/texture-rest/lean-shadow.js';
 import { close, createFarView, fullest, talking as apart, talkingPhone } from './far-view.js';
 import { lookAtHero } from './see-through.js';
 import { getSmartGltfLoader } from '../floor-001/glb-rig-loader.js';
@@ -195,6 +197,7 @@ export async function start() {
   sun.shadow.mapSize.setScalar(level === 'laptop' ? 2048 : 1024);
   Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,near:200,far:360});
   sun.shadow.normalBias = .03;
+  leanShadow(T,renderer,sun);
   // The sky takes the stars as they arrive, so a download that hangs does not hold up the start.
   await Promise.race([loadStarData(),new Promise(go => setTimeout(go,8000))]);
   const sky = new AincradSky({ renderer, scene, camera, preset: { floor: 24 } });
@@ -351,7 +354,7 @@ const nearLayer = createNearLayer({scene,camera});
       fresh.push(o);
     });
     if (!fresh.length) return null;
-    return Promise.resolve(buildPrograms({traverse:run => fresh.forEach(run),traverseVisible:() => {}})).then(() => firstUse(fresh));
+    return Promise.resolve(buildPrograms({traverse:run => fresh.forEach(run),traverseVisible:() => {}})).then(() => firstUse(fresh)).then(() => fresh);
   }
   // A built program still costs its first draw (on Windows the browser finishes it then, tens of ms each), so the fresh things are
   // drawn once, unculled and alone, into the small target: on a layer of their own, with the lights that light the scene now.
@@ -1185,7 +1188,7 @@ const nearLayer = createNearLayer({scene,camera});
     updateShore(sky.lighting,scene.fog.density);
     causeway.userData.refresh();
     harbor.place(player.position.x,player.position.z,level);
-    if (ready && shaderTick++ % 20 === 0) watchPrograms();
+    if (ready && shaderTick++ % 20 === 0) watchPrograms()?.then(lakeRest.came);
     loot.update(dt);
     progress.update(dt);
     items.update(dt);
@@ -1236,6 +1239,7 @@ const nearLayer = createNearLayer({scene,camera});
     causeway.userData.update(player.position,level,photo || groupPhoto?.busy ? null : camera);
     town.hide(camera);
     markGoal(dt);
+    lakeRest.update(dt);
     const back = fight.entering && foes.entrance ? closedSet(foes.entrance) : null;
     pipeline.render(scene, camera);
     back?.();
@@ -1279,11 +1283,17 @@ const nearLayer = createNearLayer({scene,camera});
   });
   snowCover.prepare();
   await warmPrograms();
+  const lakeRest = createLakeRest({scene,renderer,chamber,player:player.position,keep:[player,causeway],trip() {
+    if (!travel.moving) return null;
+    const {to,phase} = travel.view();
+    return {at:travel.place(to)?.arrive,dark:phase !== 'out'};
+  }});
   ready = true;
   started();
   // Something added straight to the scene later (a shop keeper streamed in as the quay comes near) starts its build at once,
-  // not up to twenty pictures later, so the picture that first shows it does not build it.
-  scene.addEventListener('childadded',({child}) => { watchPrograms(child); });
+  // not up to twenty pictures later, so the picture that first shows it does not build it. Drawing it once puts its pictures on
+  // the graphics card, wherever it stands: those of a place that is let go leave again at once.
+  scene.addEventListener('childadded',({child}) => { watchPrograms(child)?.then(lakeRest.came); });
   if (failures.length || winterScene.missing) progress.say('有些佈置沒有下載完，重新整理頁面可以再試一次');
   fight.warm(camera);
   frame(performance.now());
@@ -1296,4 +1306,5 @@ const nearLayer = createNearLayer({scene,camera});
     const back = quest.story.takeResume();
     if (back) arrive({arrive:back.arrive,level:back.level,yaw:back.yaw});
   }
+  lakeRest.settle(); // ahead of the pictures of the place he starts at
 }

@@ -128,3 +128,13 @@ test('the wait for an object ends by itself when no pictures are drawn', async (
   assert.ok(Date.now() - t < 2000);
   assert.deepEqual(f.up, []);
 });
+
+test('who comes later and is drawn once goes again when the place is let go, and nothing else does', () => {
+  const near = picture('near'), far = picture('far'), coat = picture('coat'), hat = picture('hat'), f = line([[near], [far]]); f.rest.settle();
+  const man = mesh({ map: coat }), dog = mesh({ map: hat });
+  f.scene.children[1].children.push(man); f.scene.children[0].children.push(dog);
+  f.rest.came([man, dog]);
+  assert.deepEqual([coat.let, hat.let, near.let, far.let], [1, 0, 0, 1]);
+  f.walk(100);
+  assert.deepEqual(f.up.sort(), ['coat', 'far']);
+});

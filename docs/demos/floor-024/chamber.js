@@ -450,6 +450,8 @@ export function createChamber(scene) {
   const api = {
     barrier, prepare,
     get loaded() { return Boolean(room); },
+    // How many metres behind the arch of the hall somebody indoors stands, 0 outside.
+    within: p => room && indoors(p) ? -p.z-cy-walls.hall[1] : 0,
     get bells() { return room?.swing ?? []; },
     get logs() { return room?.drift ?? []; },
     get water() { return uniforms.uWater.value; },
