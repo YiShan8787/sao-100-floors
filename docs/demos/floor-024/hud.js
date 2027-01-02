@@ -894,7 +894,7 @@ export function createPages(canvas, drop) {
       if (veil) veil.style.opacity = String(state.cold ?? 0);
       text('#summary',[state.objective,state.warning].filter(Boolean).join('\n'));
       text('#heroMessage',state.message);
-      text('output',[state.ready && 'WASD、↑ ↓ 或搖桿行走 · 按住左 Shift 或搖桿推到底跑步 · 拖曳或 ← → 轉向 · 1、2 切換主角 · M 地圖 · C 技能書 · H 說明',
+      text('output',[state.ready && 'WASD、↑ ↓ 或搖桿行走 · 按住左 Shift 或搖桿推到底跑步 · 拖曳或 ← → 轉向 · 1、2、3 切換主角 · F 互動 · B 背包 · M 地圖 · C 技能書 · H 說明',
         // Also in the safe town, where the keys only say so: the player knows them before the first monster. Touch has buttons instead.
         state.ready && !narrow() && '戰鬥：左鍵攻擊 · Q 突進 · E 劍技 · 按住 R 格擋 · T 大招 · 左 Shift 或右鍵短按翻滾',state.status].filter(Boolean).join('\n'));
       if (state.ready && !state.status) find('output').dataset.ready = 'true';
