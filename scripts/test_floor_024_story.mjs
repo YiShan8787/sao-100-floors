@@ -294,3 +294,12 @@ test('the logbook and the fishing-kit desk have reaches that do not overlap', as
   }
   assert.ok(kitDesk.center[0] < -432.6,'west of the stall body (x -432.6 to -427.4), not inside it');
 });
+
+test('no button for herbs, ore or fishing while a monster is fought; people and chests keep theirs', () => {
+  const player = {x:0,z:0}, idle = {opened:false,spots:() => []}, quest = {target:() => null,inspect:() => false,close:() => false,paused:() => false,update:() => ({reasons:[]}),view:() => ({prompt:null,dialog:null}),clues:() => ({})};
+  let name = '', fighting = false;
+  const work = {opened:false,spots:() => [{name,center:[0,0],reach:2,label:'x'}]};
+  const talk = talkStory({player,store:memory(),ride() {},idle:() => true,stone:() => false,fighting:() => fighting,extras:[idle,idle,idle,work]},quest);
+  for (name of ['gather:a','life:ore:b','life:fish:c']) { fighting = false; assert.equal(talk.target(),'story-'+name); fighting = true; assert.equal(talk.target(),null,name); }
+  for (name of ['chest:a','life:kit']) assert.equal(talk.target(),'story-'+name);
+});
