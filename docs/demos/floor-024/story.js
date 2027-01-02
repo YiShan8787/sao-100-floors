@@ -84,9 +84,10 @@ export function createDirector({story, apply = () => {}, scenes = sceneData}) {
       }
       const now = step();
       if (!now) return null;
-      const last = index === scene.steps.length-1;
+      // The last step of the piece has one button: to skip it would do the same. A scene that leads to a fight or to another scene goes on.
+      const last = index === scene.steps.length-1, ends = last && !now.choices && !scene.then && !scene.skipTo;
       return {title:now.who || '　',mood:now.mood,text:now.text,note:[now.note,scene.steps.length > 1 ? (index+1)+'/'+scene.steps.length : ''].filter(Boolean).join('\n'),
-        chart:false,skip:true,next:now.choices ? '' : last ? '結束' : '繼續',choices:now.choices?.map(({label,to}) => ({label,to})) ?? []};
+        chart:false,skip:!ends,next:now.choices ? '' : ends ? '結束' : last && scene.go || '繼續',choices:now.choices?.map(({label,to}) => ({label,to})) ?? []};
     },
     advance() {
       if (reward) { reward = null; return true; }

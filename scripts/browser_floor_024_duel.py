@@ -55,7 +55,7 @@ def run(opened):
         page.wait_for_function("test24.wilds.duelling", timeout=8000)
         beats = finish(page, "duel1")
         page.wait_for_timeout(300)
-        page.locator("#clueSkip").tap()
+        page.locator("#clueNext:visible, #clueSkip:visible").last.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         assert "duel1" in page.evaluate(f"{STORY}.beats"), "a draw is recorded"
     with opened(**PHONE) as page:
@@ -67,7 +67,7 @@ def run(opened):
             page.wait_for_timeout(150)
         page.wait_for_function("test24.wilds.duelling", timeout=8000)
         finish(page, "duel2")
-        page.locator("#clueSkip").tap()
+        page.locator("#clueNext:visible, #clueSkip:visible").last.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         beats = page.evaluate(f"{STORY}.beats")
         assert "duel2" in beats, beats

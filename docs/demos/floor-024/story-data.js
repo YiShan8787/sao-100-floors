@@ -19,13 +19,13 @@ export const scenes = {
   'duel-decline':{steps:[say('岳','岳「那就站禾恩旁邊吧。幫我瞧瞧，我出槍前是不是又聳肩了？」')]},
   // The fight itself happens between this scene and the result; skipping goes straight to the result of the first one.
   'duel-begin':{steps:[say('岳','岳收槍貼肋，踏步直刺。「看準了，這一步！點到為止，誰先收槍誰就輸半招。」',{note:'傷到一半就停手　'+byDevice('按 Esc 可略過','點「跳過」可略過')})],
-    effects:[{fight:'first'}],skipTo:'duel-fight'},
+    effects:[{fight:'first'}],skipTo:'duel-fight',go:'開始決鬥'},
   'duel-fight':{steps:[
     say('岳','遠鐘一響，禾恩舉旗。岳急收槍，槍尖在土裡犁出半圈。「慢著！我倆都還站著呢！」'),
     say('禾恩','禾恩「又來了……連著三晚，我都在這時候舉旗。」他伸手扯了扯綁牢的鐘槌。「這一場記『未分勝負』。你看東欄外頭，水紋又過來了。」',{note:'紀錄：首戰　未分勝負'}),
     say('禾恩','禾恩「我把三晚的水紋都描下來了。你沿著弧線往回找，圓心就在舊水閘。」',{note:'水閘路線圖已取得'})],
     effects:[{beat:'duel1'},{route:true}]},
-  'duel-again':{steps:[say('岳','岳「這回看旗，別聽鐘。來，把剛才那半圈打完！」',{note:'再戰分勝負：先收槍的一方輸'})],effects:[{fight:'again'}],skipTo:'duel-lose'},
+  'duel-again':{steps:[say('岳','岳「這回看旗，別聽鐘。來，把剛才那半圈打完！」',{note:'再戰分勝負：先收槍的一方輸'})],effects:[{fight:'again'}],skipTo:'duel-lose',go:'開始決鬥'},
   'duel-win':{steps:[say('岳','岳「哈！我才一聳肩，你就進到槍桿裡頭了。這一分記你的！」',{note:'紀錄：再戰　你勝'})],effects:[{beat:'duel2'}]},
   'duel-lose':{steps:[say('岳','岳「我贏啦！剛才你往後退，正好退到槍尖上。下回往旁邊試試？」',{note:'紀錄：再戰　岳勝'})],effects:[{beat:'duel2'}]},
 

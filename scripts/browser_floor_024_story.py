@@ -57,7 +57,7 @@ def run(opened):
         assert not page.evaluate("JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:flags']||'{}').flags?.includes?.('flag_f024_channel_open')"), "closed until the desk is used"
         page.evaluate("window.__alive = 1")
         talk(page, "查看控制台", False)
-        page.locator("#clueSkip").click()
+        page.locator("#clueNext:visible, #clueSkip:visible").last.click()
         page.wait_for_function("(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:flags']?.includes('flag_f024_channel_open')", timeout=5000)
         # No reload: the page is the same one, and the new grade is open at once.
         page.wait_for_timeout(1500)
