@@ -46,9 +46,9 @@ export async function loadYue({calm = false} = {}) {
   let time = 0, blink = 2;
   return {
     root,motion,poser,sway,spear,face,
-    // After motion.step: one step of 1/60 s.
-    show() {
-      const {pose,act,body} = motion;
+    // After motion.step: one step of 1/60 s. `from`: the motion that moves him, when it is not his own (the duel has one).
+    show(from = motion) {
+      const {pose,act,body} = from;
       time += 1/60;
       root.position.set(body.x,body.y,body.z);
       root.rotation.y = body.yaw;

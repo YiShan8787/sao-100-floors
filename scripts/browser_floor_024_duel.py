@@ -28,7 +28,14 @@ def start(page):
     page.wait_for_function(OPEN, timeout=5000)
 
 
+# Metres from where he fights to the nearest drawn spear: his figure was once left behind on the plaza.
+DRAWN = """() => { const [f] = test24.fight.probe().foes?.all ?? []; let best = 1e9;
+  if (f) test24.scene.traverseVisible(o => { if (o.name === 'Spear_R') { const m = o.matrixWorld.elements; best = Math.min(best,Math.hypot(m[12]-f.x,m[14]-f.z)); } });
+  return best; }"""
+
+
 def finish(page, beat):
+    page.wait_for_function(f"({DRAWN})() < 2", timeout=8000)
     page.evaluate(FIGHT)
     page.wait_for_function(OPEN, timeout=150000)
     page.evaluate(STOP)

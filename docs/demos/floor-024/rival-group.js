@@ -71,7 +71,7 @@ export async function createRivalGroup({scene, ring, stand, mode = 'first', rand
       if (!placed) place(player);
       last = {x:player.x,z:player.z};
       duel.step({x:player.x,y:player.y,z:player.z,share:share(),down});
-      figure.show();
+      figure.show(duel.motion);
       settle();
       if (duel.result) targets.length = 0;
       if (duel.over && !finished) { finished = duel.result; done(duel.result); }
