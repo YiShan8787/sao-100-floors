@@ -42,7 +42,7 @@ def run(opened):
         tap(page, "回復藥水")
         assert page.evaluate("test24.bag.count('potion')") == 2
         assert page.evaluate(WALLET) == 820, page.evaluate(WALLET)
-        tap(page, "返回")
+        page.locator("#clueChoices button:text-is('返回')").tap()  # the words on a thing may speak of a way back too
         page.evaluate("test24.bag.add('wood',3)")
         tap(page, "賣素材")
         tap(page, "針葉硬木")

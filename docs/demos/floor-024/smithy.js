@@ -31,24 +31,24 @@ export function createSmithy(ctx) {
   }
   function buy() {
     const list = codes.filter(c => specs[c].shop === screen.at && stocked(c));
-    return {title:shops[screen.at].name+'｜現貨',text:wallet$()+'\n每件以滿耐久交貨，刻上匠名與 +0。店家不收購裝備。',cards:list.map(c => card(c,facts(specs[c])+'　'+specs[c].price+' Col')),note,chart:false,skip:true,next:'',
-      choices:[...list.map(c => ({label:specs[c].name+'　'+specs[c].price+' Col',to:'buy:'+c,icon:idOf(c)})),{label:'返回',to:'menu'}]};
+    return {title:shops[screen.at].name+'｜現貨',text:wallet$()+'\n每件以滿耐久交貨，刻上匠名與 +0。店家不收購裝備。',note,chart:false,skip:true,next:'',
+      choices:[...list.map(c => ({label:specs[c].name+'　'+specs[c].price+' Col',to:'buy:'+c,icon:idOf(c),about:facts(specs[c])})),{label:'返回',to:'menu'}]};
   }
   function craft() {
     const list = codes.filter(c => specs[c].shop === screen.at && orders[c]);
-    const lines = list.map(c => { const o = orders[c], lack = Object.entries(o.mats).every(([id,n]) => bag.count(id) >= n); return specs[c].name+'：'+matText(o.mats)+'＋工錢 '+o.fee+' Col'+(lack ? '（材料齊全）' : ''); });
-    return {title:shops[screen.at].name+'｜訂製',text:wallet$()+'\n只收表列材料與工錢，必定成功。',cards:list.map((c,i) => card(c,lines[i].slice(specs[c].name.length+1))),note,chart:false,skip:true,next:'',
-      choices:[...list.map(c => ({label:specs[c].name+'　工錢 '+orders[c].fee+' Col',to:'make:'+c,icon:idOf(c)})),{label:'返回',to:'menu'}]};
+    const mats = c => matText(orders[c].mats)+(Object.entries(orders[c].mats).every(([id,n]) => bag.count(id) >= n) ? '（材料齊全）' : '');
+    return {title:shops[screen.at].name+'｜訂製',text:wallet$()+'\n只收表列材料與工錢，必定成功。',note,chart:false,skip:true,next:'',
+      choices:[...list.map(c => ({label:specs[c].name+'　工錢 '+orders[c].fee+' Col',to:'make:'+c,icon:idOf(c),about:mats(c)})),{label:'返回',to:'menu'}]};
   }
   function fix() {
     const list = mine(screen.at).filter(p => p.dur < p.max);
-    return {title:shops[screen.at].name+'｜修補',text:wallet$()+'\n每點 '+(screen.at === 'smithy' ? repairRate.weapon : repairRate.armor+'（飾品 '+repairRate.trinket+'）')+' Col，損壞件 1.5 倍（含工料）；滿耐久免費。'+(list.length ? '' : '\n沒有需要修補的裝備。'),cards:list.map(p => card(p.code,'耐久 '+p.dur+'/'+p.max+'　修補 '+gear.repairCost(p.uid)+' Col',p)),note,chart:false,skip:true,next:'',
-      choices:[...list.map(p => ({label:name(p)+'　'+p.dur+'/'+p.max+'　'+gear.repairCost(p.uid)+' Col',to:'fix:'+p.uid,icon:idOf(p.code)})),{label:'返回',to:'menu'}]};
+    return {title:shops[screen.at].name+'｜修補',text:wallet$()+'\n每點 '+(screen.at === 'smithy' ? repairRate.weapon : repairRate.armor+'（飾品 '+repairRate.trinket+'）')+' Col，損壞件 1.5 倍（含工料）；滿耐久免費。'+(list.length ? '' : '\n沒有需要修補的裝備。'),note,chart:false,skip:true,next:'',
+      choices:[...list.map(p => ({label:name(p)+'　'+gear.repairCost(p.uid)+' Col',to:'fix:'+p.uid,icon:idOf(p.code),about:'耐久 '+p.dur+'/'+p.max})),{label:'返回',to:'menu'}]};
   }
   function pick() {
     const list = mine(screen.at);
-    return {title:shops[screen.at].name+'｜強化',text:wallet$()+'\n限滿耐久、未損壞、未到上限的裝備。選擇一件。'+(list.length ? '' : '\n手上沒有可處理的裝備。'),cards:list.map(p => card(p.code,'強化 '+p.level+'/'+p.cap+'　耐久 '+p.dur+'/'+p.max,p)),note,chart:false,skip:true,next:'',
-      choices:[...list.map(p => ({label:name(p)+'　'+p.level+'/'+p.cap+'　'+p.dur+'/'+p.max,to:'up:'+p.uid,icon:idOf(p.code)})),{label:'返回',to:'menu'}]};
+    return {title:shops[screen.at].name+'｜強化',text:wallet$()+'\n限滿耐久、未損壞、未到上限的裝備。選擇一件。'+(list.length ? '' : '\n手上沒有可處理的裝備。'),note,chart:false,skip:true,next:'',
+      choices:[...list.map(p => ({label:name(p),to:'up:'+p.uid,icon:idOf(p.code),about:'強化 '+p.level+'/'+p.cap+'　耐久 '+p.dur+'/'+p.max})),{label:'返回',to:'menu'}]};
   }
   function enhance() {
     const p = gear.piece(screen.uid);
@@ -63,10 +63,10 @@ export function createSmithy(ctx) {
         ...(full ? [] : [{label:'確認強化',to:'go'}]),{label:'換一件',to:'enh'},{label:'返回',to:'menu'}]};
   }
   function work() {
-    const at = screen.at, lines = auxIds.map(id => { const a = aux[id]; return a.name+'：手工 '+matText(a.hand)+'；'+(gear.pressed ? '精壓 '+matText(a.press) : '精壓（壓床未校準）')+'；合成費 '+a.fee+' Col\n　'+a.text; });
-    return {title:shops[at].name+'｜壓床與輔料',text:wallet$()+'\n壓床：'+(gear.pressed ? '已校準' : '未校準，需要 '+matText(press.mats))+'\n輔料只用於 +2 至 +4 的同方向強化，替代當次一份湖底銀沙，成敗都消耗，不能出售。\n'+lines.join('\n'),note,chart:false,skip:true,next:'',
+    const at = screen.at, way = (id, name, kind) => ({label:aux[id].name+'（'+name+'）　'+aux[id].fee+' Col',to:'aux:'+id+':'+kind,icon:id,about:matText(aux[id][kind])+(kind === 'hand' ? '。'+aux[id].text : '')});
+    return {title:shops[at].name+'｜壓床與輔料',text:wallet$()+'\n壓床：'+(gear.pressed ? '已校準' : '未校準，需要 '+matText(press.mats))+'\n輔料只用於 +2 至 +4 的同方向強化，替代當次一份湖底銀沙，成敗都消耗，不能出售。'+(gear.pressed ? '' : '\n校準後可以改用精壓。'),note,chart:false,skip:true,next:'',
       choices:[...(gear.pressed ? [] : [{label:'校準壓床（'+matText(press.mats)+'）',to:'calibrate'}]),
-        ...auxIds.flatMap(id => [{label:aux[id].name+'（手工）',to:'aux:'+id+':hand',icon:id},...(gear.pressed ? [{label:aux[id].name+'（精壓）',to:'aux:'+id+':press',icon:id}] : [])]),
+        ...auxIds.flatMap(id => [way(id,'手工','hand'),...(gear.pressed ? [way(id,'精壓','press')] : [])]),
         {label:'鎖定任務儲備',to:'lock'},
         ...(gear.trialReady() ? auxIds.map(id => ({label:'首份試用：'+aux[id].name,to:'trial:'+id,icon:id})) : []),{label:'返回',to:'menu'}]};
   }

@@ -69,8 +69,8 @@ def run(opened):
         page.screenshot(path=str(SHOTS / "smithy-menu.png"))
         tap(page, "買現貨")
         assert "岸尺" in text(page)
-        assert page.locator("#clueCards img.ico").count() == 6, "every stocked piece shows its picture"
-        assert page.locator("#clueCards img.ico.r-rare").count() == 2
+        assert page.locator("#clueChoices img.ico").count() == 6, "every stocked piece shows its picture"
+        assert page.locator("#clueChoices img.ico.r-rare").count() == 2
         page.screenshot(path=str(SHOTS / "smithy-buy.png"))
         tap(page, "岸尺")
         assert "買了岸尺" in text(page), text(page)
