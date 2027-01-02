@@ -464,6 +464,7 @@ const nearLayer = createNearLayer({scene,camera});
       return why;
     },flagged:name => live.add(name),
     duel:mode => (started => { if (started) { sfx.play('duel-countdown'); enterRing(); } return started; })(wilds?.duel({ring:{x:isle.ring.center[0],z:-isle.ring.center[1],r:isle.ring.radius-.6},stand:(x,z) => footing({city,land})(x,z) ?? 0,mode,share:() => vitals.now/vitals.max}) ?? false),
+    fighting:() => Boolean(fight?.fold),
     idle:() => !book.open && !mapOpen && !travel.moving && !sail.active && !foes.engaged && !fight.trouble,stone:() => Boolean(travel.near()),beaten:() => readRecord(store).beaten},folks);
   const map = createMapState(charted,() => store,review);
   const miniCanvas = document.createElement('canvas'), fullCanvas = document.createElement('canvas');

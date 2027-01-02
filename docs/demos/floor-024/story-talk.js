@@ -25,7 +25,9 @@ export function talkStory(ctx, quest) {
   const extra = () => ctx.extras ?? [];
   const owner = () => [ctx.board,ctx.shop,ctx.winter,ctx.smithy,ctx.herbs,...extra()].find(screen => screen?.opened);
   const all = () => ({...spots,...Object.fromEntries([...(ctx.board?.spots() ?? []),...(ctx.shop?.spots() ?? []),...(ctx.winter?.spots() ?? []),...(ctx.smithy?.spots() ?? []),...(ctx.herbs?.spots() ?? []),...extra().flatMap(m => m.spots())].map(s => [s.name,s]))});
-  const here = () => Object.entries(all()).map(([name,s]) => [name,Math.hypot(player.x-s.center[0],-player.z-s.center[1])-s.reach])
+  // Nobody picks herbs, digs or fishes with a monster at hand: the button would only stand in the way of the fight.
+  const quietWork = /^(gather|life:fish|life:ore):/;
+  const here = () => Object.entries(all()).filter(([name]) => !(quietWork.test(name) && ctx.fighting?.())).map(([name,s]) => [name,Math.hypot(player.x-s.center[0],-player.z-s.center[1])-s.reach])
     .filter(([,gap]) => gap <= 0).sort((a,b) => a[1]-b[1])[0]?.[0] ?? null;
   function pick(name) {
     if (name === 'board') {
