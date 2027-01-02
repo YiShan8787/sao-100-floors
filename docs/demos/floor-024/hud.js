@@ -942,8 +942,9 @@ export function createHud(canvas) {
   const centre = joystick(find('#stick'),send), lower = thumbButtons(find('#combat'),send);
   let state = {};
   find('#hero').onclick = find('#switch').onclick = () => {
-    const hero = state.party?.find(p => !p.active);
-    if (hero) send({id:'party.select',slot:hero.slot});
+    // The next one in the row, so a phone without number keys reaches the guest too.
+    const party = state.party ?? [], hero = party[(party.findIndex(p => p.active)+1)%party.length];
+    if (hero && !hero.active) send({id:'party.select',slot:hero.slot});
   };
   find('#inspect').onclick = () => send({id:'world.interact'});
   find('#openBook').onclick = () => send({id:'ui.character'});
