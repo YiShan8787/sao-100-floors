@@ -41,8 +41,8 @@ export function createPets(ctx) {
   function askPage(id) {
     const p = pets[id], st = state(id);
     if (st === 'idle') {
-      if (!fits(id)) return page(id,'「'+p.ask+'」\n\n'+wait[p.when],[leave]);
-      return page(id,'「'+p.ask+'」\n\n報酬：'+p.reward+' Col（暫定）',[{label:'接下委託',to:'accept'},leave]);
+      if (!fits(id)) return page(id,'有寵物走失了。'+wait[p.when],[leave]); // the words of the owner speak of the night or the rain
+      return page(id,'「'+p.ask+'」\n\n報酬：'+p.reward+' Col',[{label:'接下委託',to:'accept'},leave]);
     }
     const left = p.clues.length-s(id).clue;
     return page(id,'「'+p.ask+'」\n\n'+(left > 0 ? '線索 '+s(id).clue+'/'+p.clues.length+'，順著線索找。' : '線索都找到了，牠就在附近。慢慢靠近，奔跑會嚇到牠；也可以帶'+names(p.lure)+'。'),[leave]);
