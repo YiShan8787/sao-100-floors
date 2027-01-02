@@ -23,7 +23,9 @@ export const nearView = (point, size) => ({x:point[0],y:point[1],span:around*Mat
 // The player and the goal together, however far apart: a far goal alone would stand in open water with nothing round it.
 export function goalView(point, goal, size) {
   const close = nearView(point,size);
-  const [x0,x1,y0,y1] = [0,1].flatMap(k => [Math.min(point[k]-room,goal[k]-room/2),Math.max(point[k]+room,goal[k]+room/2)]);
+  // Over two kilometres the room for houses is a hair's breadth: there the rim keeps a share of the way.
+  const share = Math.hypot(goal[0]-point[0],goal[1]-point[1])*.25, here = Math.max(room,share), there = Math.max(room/2,share);
+  const [x0,x1,y0,y1] = [0,1].flatMap(k => [Math.min(point[k]-here,goal[k]-there),Math.max(point[k]+here,goal[k]+there)]);
   return {x:(x0+x1)/2,y:(y0+y1)/2,span:Math.max(close.span,x1-x0,(y1-y0)/tall(size))};
 }
 

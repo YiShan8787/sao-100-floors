@@ -44,6 +44,8 @@ test('the goal button shows the goal with the player, near or far', () => {
     const view = goalView(start,goal,box);
     for (const p of [start,goal]) assert.ok(within(placeOn(view,p,box)),name+' '+p);
     assert.ok(view.span >= nearView(start,box).span);
+    // A far goal stands clear of the rim, or the mark for what lies beyond it would take its place.
+    if (goal[1] > 2000) { assert.equal(rimMark(view,goal,box),null,name); for (const p of [start,goal]) { const [u,v] = placeOn(view,p,box); assert.ok(Math.min(u,1-u,v,1-v) > .08,name); } }
   }
 });
 
