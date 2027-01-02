@@ -716,7 +716,7 @@ export function createPages(canvas, drop) {
     if (picked) trips.querySelector('[aria-pressed=true]')?.focus();
   }
   // The five buttons of the map: what each one shows is decided by the scene.
-  find('#mapTools').replaceChildren(...[['＋','放大',{id:'map.zoom',factor:1.6}],['－','縮小',{id:'map.zoom',factor:1/1.6}],['我的位置','',{id:'map.show',to:'me'}],['目標','看目標位置',{id:'map.show',to:'goal'}],['全層','看整個樓層',{id:'map.show',to:'all'}]].map(([label,title,event]) => {
+  find('#mapTools').replaceChildren(...[['＋','放大',{id:'map.zoom',factor:1.6}],['－','縮小',{id:'map.zoom',factor:1/1.6}],['我的位置','',{id:'map.show',to:'me'}],['目標','看自己與目標',{id:'map.show',to:'goal'}],['全層','看整個樓層',{id:'map.show',to:'all'}]].map(([label,title,event]) => {
     const button = Object.assign(document.createElement('button'),{type:'button',textContent:label,onclick:() => send(event)});
     if (title) button.setAttribute('aria-label',title);
     if (event.to) button.dataset.to = event.to;

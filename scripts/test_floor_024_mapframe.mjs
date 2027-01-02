@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { hold, nearView, nearest, openingView, placeOn, pointAt, rimMark, wholeView, zoomed } from '../docs/demos/floor-024/map-frame.js';
+import { goalView, hold, nearView, nearest, openingView, placeOn, pointAt, rimMark, wholeView, zoomed } from '../docs/demos/floor-024/map-frame.js';
 import { mapData } from '../docs/demos/floor-024/map-state.js';
 
 const read = name => JSON.parse(readFileSync(new URL('../docs/demos/floor-024/world/'+name+'.json',import.meta.url),'utf8'));
@@ -36,6 +36,14 @@ test('the whole floor fits, with room for the names', () => {
       const [u,v] = placeOn(view,place.center,box);
       assert.ok(u*box.width > 50 && (1-u)*box.width > 50 && v*box.height > 60 && (1-v)*box.height > 60,name+' '+place.id);
     }
+  }
+});
+
+test('the goal button shows the goal with the player, near or far', () => {
+  for (const [name,box] of Object.entries(boxes)) for (const goal of [shed,isle,[0,2378]]) {
+    const view = goalView(start,goal,box);
+    for (const p of [start,goal]) assert.ok(within(placeOn(view,p,box)),name+' '+p);
+    assert.ok(view.span >= nearView(start,box).span);
   }
 });
 

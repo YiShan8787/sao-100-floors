@@ -20,13 +20,17 @@ export function wholeView(places, size) {
 // Round the player, close enough to make out streets and houses.
 export const nearView = (point, size) => ({x:point[0],y:point[1],span:around*Math.max(1,1/tall(size))});
 
-// How the map opens: the player and the goal together when houses can still be made out, else the player alone.
-export function openingView(point, goal, size) {
+// The player and the goal together, however far apart: a far goal alone would stand in open water with nothing round it.
+export function goalView(point, goal, size) {
   const close = nearView(point,size);
-  if (!goal) return close;
   const [x0,x1,y0,y1] = [0,1].flatMap(k => [Math.min(point[k]-room,goal[k]-room/2),Math.max(point[k]+room,goal[k]+room/2)]);
-  const span = Math.max(close.span,x1-x0,(y1-y0)/tall(size));
-  return size.width/span < least ? close : {x:(x0+x1)/2,y:(y0+y1)/2,span};
+  return {x:(x0+x1)/2,y:(y0+y1)/2,span:Math.max(close.span,x1-x0,(y1-y0)/tall(size))};
+}
+
+// How the map opens: with the goal when houses can still be made out, else on the player alone.
+export function openingView(point, goal, size) {
+  const both = goal && goalView(point,goal,size);
+  return both && size.width/both.span >= least ? both : nearView(point,size);
 }
 
 // Keeps a view on the floor. `widest` is the span of the whole floor.

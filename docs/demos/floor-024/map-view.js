@@ -1,6 +1,6 @@
 import { inside, rim } from './map-state.js';
 import { local } from './city-map.js';
-import { hold, nearView, openingView, placeOn, pointAt, rimMark, wholeView, zoomed as zoomedView } from './map-frame.js';
+import { goalView, hold, nearView, openingView, placeOn, pointAt, rimMark, wholeView, zoomed as zoomedView } from './map-frame.js';
 // The full map: water light enough to tell the canals from the frame, streets paler than the ground, roofs dark.
 const sheet = {deep:'#0c2d3a',lake:'#1d5a6b',shore:'#2b7587',land:'#d8c9a3',street:'#f7ecca',plaza:'#efe0b4',roof:'#8a6f52',eave:'#5b4735',stall:'#c98f5a',edge:'#fff3d2'};
 const ink = {lake:'#123f4d',deep:'#0c2d3a',land:'#d8c9a3',edge:'#fff3d2',road:'#f2dfb0',faint:'#8fb3b5',player:'#ffffff',goal:'#ffb347',stone:'#6fe6e0'};
@@ -378,7 +378,7 @@ export function createMapView(state, mini, full, city, stones = () => [], shops 
     /** `to`: 'open' as the map comes up, 'me', 'goal' or 'all'. `goal` is a map point or null. */
     show(to, point, goal) {
       const box = size();
-      view = hold(to === 'all' ? wholeView(state.places,box) : to === 'me' ? nearView(point,box) : to === 'goal' && goal ? nearView(goal,box) : openingView(point,goal,box),widest());
+      view = hold(to === 'all' ? wholeView(state.places,box) : to === 'me' ? nearView(point,box) : to === 'goal' && goal ? goalView(point,goal,box) : openingView(point,goal,box),widest());
     },
     pan(dx, dy) { view = hold({x:view.x-dx*view.span,y:view.y+dy*view.span,span:view.span},widest()); },
     zoom(factor, x = .5, y = .5) { view = zoomedView(view,factor,x,y,size(),widest()); },
