@@ -22,6 +22,9 @@ const dayOf = d => d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
 export const inHours = (h, w) => !w || (w[0] <= w[1] ? h >= w[0] && h < w[1] : h >= w[0] || h < w[1]);
 // The fish that can bite here now: hour, weather and season (冬夜 only in the winter event).
 export const fishHere = (zone, {hour, weather, winter = false}) => fish.filter(f => f.zones.includes(zone) && inHours(hour,f.hours) && f.weather.includes(weather) && (f.season === '全年' || winter));
+// When something bites there at all, in some weather.
+const dayTimes = {晨:'清晨',午:'白天',夜:'夜裡'};
+export const fishTimes = (zone, winter = false) => [...new Set(fish.filter(f => f.zones.includes(zone) && (f.season === '全年' || winter)).map(f => dayTimes[f.time]))].join('或');
 // Who teaches which game; the two brewing counters share one lesson.
 export const teachers = {fishing:'fishing_fisher',herbs:'herbs_herbalist',mining:'mining_smithy',alchemy:'alchemy_herbalist'};
 // Where the gear comes from: 澄 at the harbour desk hands out the first fishing kit once, 岱衡 sells the pickaxe.
@@ -120,7 +123,7 @@ export function createLife(ctx) {
   function cast(spot) {
     if (spot.postBoss && (!ctx.bossDown?.() || ctx.fighting?.())) return say('閘室還不能釣魚'),true;
     const hour = ctx.hours(), weather = ctx.weather?.() ?? 'clear', species = fishHere(spot.zone,{hour,weather,winter:Boolean(ctx.winter?.())});
-    if (!species.length) return say('這個時段與天氣，'+spot.name+'沒有魚上鉤'),true;
+    if (!species.length) return say(spot.name+'這時沒有魚上鉤，'+fishTimes(spot.zone,Boolean(ctx.winter?.()))+'再來'),true;
     if (fishing.kit < 1) return say('還沒有釣具，先到晨曦漁港找澄領一套'),true;
     if (bag.count('bait') < 1) return say('要先買蟹肉餌（繫舟雜貨店）才能下竿'),true;
     bag.remove('bait',1); // the bait goes with the cast; a snapped line does not give it back
