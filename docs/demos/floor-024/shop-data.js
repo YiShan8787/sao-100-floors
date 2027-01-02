@@ -26,7 +26,7 @@ export const stores = {
   grocer:{name:'繫舟雜貨店',hours:null,center:[-121.55,2.3],reach:1.6,label:'到繫舟雜貨店交易',
     stock:{potion:6,'potion-rich':2,bun:8,bait:12,lockpick:6,unlocker:3}}
 };
-export const inn = {name:'門前客棧',center:[-29.2,13.2],reach:2.2,label:'到客棧櫃台住宿',price:350};
+export const inn = {name:'門前客棧',center:[-29.2,13.2],reach:2.2,label:'到客棧住宿',price:350};
 
 // Each shop has its own budget a day (Col), and pays half of the base price, rounded down.
 export const budget = 600;
