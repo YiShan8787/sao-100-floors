@@ -1,7 +1,8 @@
 """Col, the two shops, the inn and the potions by touch on a phone: buying and selling in the dialogue box, the quick bar."""
+from save_floor_024 import COL, look
+
 PHONE = dict(viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True)
 OPEN = "(()=>{const e=document.querySelector('#clueDialog');return Boolean(e && e.open)})()"
-WALLET = "JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:wallet']||'{}').col ?? 0"
 SPOTS = {"merchant": (-84.9, 36.6), "grocer": (-121.55, 2.3), "inn": (-29.2, 13.2)}
 
 
@@ -41,19 +42,19 @@ def run(opened):
         tap(page, "回復藥水")
         tap(page, "回復藥水")
         assert page.evaluate("test24.bag.count('potion')") == 2
-        assert page.evaluate(WALLET) == 820, page.evaluate(WALLET)
+        assert look(page, COL) == 820, look(page, COL)
         page.locator("#clueChoices button:text-is('返回')").tap()  # the words on a thing may speak of a way back too
         page.evaluate("test24.bag.add('wood',3)")
         tap(page, "賣素材")
         tap(page, "針葉硬木")
         assert "共得 54 Col" in page.locator("#clueDialog").inner_text()
         tap(page, "確認賣出")
-        assert page.evaluate(WALLET) == 874
+        assert look(page, COL) == 874
         page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
         page.reload()
         page.wait_for_function("window.test24 && document.querySelector('output').textContent.includes('WASD')", timeout=90000)
-        assert page.evaluate(WALLET) == 874, "the wallet survives a reload"
+        assert look(page, COL) == 874, "the wallet survives a reload"
         assert page.evaluate("test24.shop.stockOf('merchant').potion") == 2, "so does the stock"
         page.evaluate("window.slot = 8")
 
@@ -81,7 +82,7 @@ def run(opened):
         stand(page, "inn", "客棧")
         tap(page, "住宿")
         assert page.evaluate("test24.vitals.now") == page.evaluate("test24.vitals.max")
-        assert page.evaluate(WALLET) == 524
+        assert look(page, COL) == 524
         page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
 

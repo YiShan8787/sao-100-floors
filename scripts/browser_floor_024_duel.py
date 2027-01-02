@@ -1,7 +1,9 @@
 """岳's duel is a real fight: the first one ends in a draw, the rematch has a winner, and a skipped scene starts nothing."""
+from save_floor_024 import look, record
+
 PHONE = dict(viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True)
 OPEN = "(()=>{const e=document.querySelector('#clueDialog');return Boolean(e && e.open)})()"
-STORY = "JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:story']||'{}')"
+STORY = record("floor-024:story")
 # He turns to the rival, walks up and strikes, as a player would.
 FIGHT = """() => {
   let last = 0;
@@ -41,7 +43,7 @@ def finish(page, beat):
     page.evaluate(STOP)
     assert not page.evaluate("test24.wilds.duelling")
     assert page.evaluate("test24.vitals.now") == page.evaluate("test24.vitals.max"), "health is restored afterwards"
-    return page.evaluate(f"{STORY}.beats")
+    return look(page, f"{STORY}.beats")
 
 
 def run(opened):
@@ -57,7 +59,7 @@ def run(opened):
         page.wait_for_timeout(300)
         page.locator("#clueNext:visible, #clueSkip:visible").last.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
-        assert "duel1" in page.evaluate(f"{STORY}.beats"), "a draw is recorded"
+        assert "duel1" in look(page, f"{STORY}.beats"), "a draw is recorded"
     with opened(**PHONE) as page:
         page.evaluate("window.slot = 55")
         page.evaluate("test24.quest.story.mark('duel1')")
@@ -69,5 +71,5 @@ def run(opened):
         finish(page, "duel2")
         page.locator("#clueNext:visible, #clueSkip:visible").last.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
-        beats = page.evaluate(f"{STORY}.beats")
+        beats = look(page, f"{STORY}.beats")
         assert "duel2" in beats, beats

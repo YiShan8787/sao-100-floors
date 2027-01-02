@@ -9,6 +9,7 @@ from threading import Thread
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 
+from save_floor_024 import KV, look
 from browser_floor_024 import Handler, MAIN, ROOT, Server
 
 SPOTS = {"panareze": (0, 0, 1.31), "dawn-harbor": (-425.6, -2.2, -.29), "duel-island": (391.8, -695.6, -2.86)}
@@ -65,7 +66,7 @@ class Game:
         page.add_init_script(SOUND+";"+script)
         if places:
             record = json.dumps(dict(version=1, places=list(places), routes=list(routes), charts=[]))
-            page.add_init_script("if (!localStorage.getItem('floor-024:map') && !(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:map']) localStorage.setItem('floor-024:map',"+json.dumps(record)+")")
+            page.add_init_script("if (!localStorage.getItem('floor-024:map') && !"+KV+"['floor-024:map']) localStorage.setItem('floor-024:map',"+json.dumps(record)+")")
         page.goto(url+query)
         page.wait_for_function("window.test24", timeout=90000)
 
@@ -244,11 +245,13 @@ def records(browser, url):
     page.locator("[data-place=bellback-arena]").click()
     page.wait_for_function("!test24.read().moving")
     assert abs(game.read()["z"]+2938) < .01
-    assert page.evaluate("(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:map']") is None
+    assert look(page, RECORD) == {}
     game.close()
     print("PASS records, hud=off and review", flush=True)
 
 
+# What the save knows of the map: the record of docs/shared/exploration, and the older one it began from.
+RECORD = "Object.fromEntries(Object.entries("+KV+").filter(([k]) => /^floor-024:(map$|explored)/.test(k)))"
 CAPACITY = "() => test24.townLife.people.length + 4"
 
 
@@ -266,12 +269,12 @@ def leaks(browser, url):
     lap(6)
     page.wait_for_timeout(1000)
     before = game.read()
-    record = page.evaluate("(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:map']")
+    known = look(page, RECORD)
     lap(50)
     page.wait_for_timeout(1000)
     after = game.read()
     print("trips", {k: (before[k], after[k]) for k in ["geometries", "textures", "programs", "draws"]}, flush=True)
-    assert page.evaluate("(JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:map']") == record
+    assert look(page, RECORD) == known
     lap(1)  # 50 trips end at the isle, so finish the round and compare the same view.
     page.wait_for_timeout(1000)
     after = game.read()

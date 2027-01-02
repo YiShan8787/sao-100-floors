@@ -16,6 +16,8 @@ from threading import Thread
 
 from playwright.sync_api import expect, sync_playwright
 
+from save_floor_024 import look, record
+
 ROOT = Path(__file__).resolve().parents[1]
 # The shared minigames before they are upstream: F024_MINIGAMES=<folder> serves it under /shared/minigames/ and turns
 # minigame-flag.js on in the test pages only. Without it the flag stays as committed and the minigames module skips.
@@ -68,7 +70,7 @@ def instrument(route):
     ).replace("frame(performance.now());", """
       window.test24 = {
         player: player.position, camera, actions, hud, solids, Raycaster: T.Raycaster, foes, vitals,
-        wilds, townLife, herbs, herbalist, life, chests, rulers, pets, stand:(x,z,y)=>footing({city,land})(x,z,y), quest, progress, growth, bag, loot, scene, music, ambient, sound, wallet, shop, gear, smithy, gearHouses, city, items, menu, settings, travel, winter, status, sail, crabLead, winterScene, nearLayer, xmas, snowCover, mastBlock,
+        wilds, townLife, herbs, herbalist, life, chests, rulers, pets, stand:(x,z,y)=>footing({city,land})(x,z,y), quest, progress, growth, bag, loot, scene, music, ambient, sound, wallet, shop, gear, smithy, gearHouses, city, items, menu, settings, travel, winter, status, sail, crabLead, winterScene, nearLayer, xmas, snowCover, mastBlock, store,
         get board(){ return dayBoard; },
         get groupPhoto(){ return groupPhoto; },
         hours(){ return clock.time.hours; },
@@ -253,7 +255,7 @@ def check(browser, url, mobile, long_walk):
         page.keyboard.press("Escape")
         expect(page.locator("#clueDialog")).to_be_hidden()
         ready(page,url)
-        assert page.evaluate("JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024.bells']).found") == order[:i+1]
+        assert look(page, record("floor-024.bells") + ".found") == order[:i+1]
     expect(page.locator("#summary")).to_contain_text("東北步橋")
     assert not errors, errors
     print("PASS", "touch" if mobile else "keyboard", order,flush=True)
@@ -263,7 +265,8 @@ def check(browser, url, mobile, long_walk):
 def failures(browser,url):
     page = browser.new_page()
     page.route("**/floor-024/main.js",instrument)
-    page.add_init_script("Storage.prototype.setItem=()=>{throw new DOMException('quota')}")
+    # Neither the floor's own save nor the shared one (IndexedDB) can be written.
+    page.add_init_script("Storage.prototype.setItem=IDBObjectStore.prototype.put=()=>{throw new DOMException('quota')}")
     ready(page,url)
     for point in [[-430,0],[-434,6]]:
         page.evaluate("([x,z])=>test24.teleport(x,z)",point)

@@ -1,7 +1,9 @@
 """The day's quest board on the plaza: opens by touch, takes a card, skip closes it, the taken card survives a reload, and a card can be finished and paid once."""
+from save_floor_024 import look, record
+
 PHONE = dict(viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True)
 OPEN = "(()=>{const e=document.querySelector('#clueDialog');return Boolean(e && e.open)})()"
-STATE = "JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:board']||'{}')"
+STATE = record("floor-024:board")
 READY = "window.test24 && document.querySelector('output').textContent.includes('WASD')"
 
 
@@ -37,16 +39,16 @@ def run(opened):
         assert len(cards) == 3 and not any("歡迎來到 24 層" in c for c in cards), cards
         page.locator("#clueChoices button").first.tap()
         page.locator("#clueChoices button", has_text="接取").tap()
-        taken = [c for c in page.evaluate(STATE)["cards"] if c["state"] == "taken"]
+        taken = [c for c in look(page, STATE)["cards"] if c["state"] == "taken"]
         assert len(taken) == 1, taken
         page.locator("#clueSkip:visible, #clueChoices button:text-is('離開')").first.tap()
         page.wait_for_function(f"!({OPEN})", timeout=5000)
-        day = page.evaluate(STATE)["day"]
+        day = look(page, STATE)["day"]
         page.reload()
         page.wait_for_function(READY, timeout=90000)
         page.evaluate("window.slot = 8")
         open_board(page)
-        assert page.evaluate(STATE)["day"] == day, "the day's draw is the same after a reload"
+        assert look(page, STATE)["day"] == day, "the day's draw is the same after a reload"
         page.locator("#clueChoices button", has_text="進行中").first.tap()
         assert "交件" not in page.locator("#clueChoices").inner_text()
         page.keyboard.press("Escape")

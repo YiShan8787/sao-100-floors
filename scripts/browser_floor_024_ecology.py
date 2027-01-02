@@ -1,6 +1,8 @@
 """Who is out at which hour (ecology.js): the roster follows the clock, the herons stand on the Mist Isles, and a change of hour is made out of sight."""
 import json
 
+from save_floor_024 import seed
+
 KNOWN = json.dumps(dict(version=1, places=["panareze", "reed-shore", "sunken-town", "mist-isles"], routes=[], charts=[]))
 KINDS = "() => (foes()?.all ?? []).map(f => f.kind).sort().join()"
 # The test clock shows 9 + slot/2 hours: slot 44 is the morning, 12 the afternoon, 24 the night.
@@ -13,8 +15,7 @@ def kinds(page):
 
 def run(session):
     with session() as page:
-        page.evaluate("record => localStorage.setItem('floor-024:map',record)", KNOWN)
-        page.reload()
+        seed(page, {"floor-024:map": KNOWN})
         page.wait_for_function("window.test24 && document.querySelector('output').dataset.ready", timeout=120000)
         page.evaluate("() => { window.foes = () => test24.fight.probe().foes; }")
         # The isles: herons in the morning, sunning ones at noon, tidal slimes at night; no more than six anywhere.

@@ -3,9 +3,11 @@ Set FLOOR24_SHOTS to a folder to keep daytime pictures of them."""
 import os
 from pathlib import Path
 
+from save_floor_024 import KV, look, record
+
 PHONE = dict(viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True)
 PORTRAIT = dict(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-SAVE = "JSON.parse(localStorage.getItem('floor-024:save')||'{}')"
+READY = "window.test24 && document.querySelector('output').dataset.ready"
 SHOTS = os.environ.get("FLOOR24_SHOTS")
 
 
@@ -29,8 +31,9 @@ def save_page(page, size, name):
     page.wait_for_selector("#menu[data-page=save]", timeout=5000)
     inside(page, "#menu", size)
     assert page.locator("#saveTime").inner_text().strip()
-    assert page.evaluate(f"{SAVE}.version") == 1
-    assert page.evaluate(f"Object.keys(localStorage).filter(k => k.startsWith('floor-024')).sort().join()") == "floor-024:save"
+    shared = page.evaluate("test24.store.info().backend") == "shared"
+    assert look(page, "Object.keys(localStorage).filter(k => k.startsWith('floor-024')).sort().join()") == ("" if shared else "floor-024:save")
+    kept = page.evaluate(KV)
     for selector in ("#saveExport", "#saveImport", "#saveReset"):
         box = page.locator(selector).bounding_box()
         assert box and box["height"] >= 36, (selector, box)
@@ -40,7 +43,7 @@ def save_page(page, size, name):
     # A wrong text changes nothing; the first press of reset only asks.
     page.locator("#saveIn").fill("nonsense")
     page.locator("#saveImport").tap()
-    assert page.evaluate(f"{SAVE}.version") == 1
+    assert look(page, KV) == kept
     page.locator("#saveReset").tap()
     page.wait_for_selector("#saveCancel", timeout=5000)
     shot(page, name + "-confirm.png")
@@ -65,11 +68,15 @@ def book(page):
     assert page.locator("#study").is_enabled()
     page.locator("#study").tap()
     page.wait_for_function("document.querySelector('#bookNote').textContent.includes('教材')", timeout=5000)
-    assert page.evaluate(f"JSON.parse({SAVE}.data['floor-024:mastery']).read.length") == 1
+    step = record("floor-024:mastery") + ".read.length"
+    assert look(page, step) == 1
     shot(page, "book-reading.png")
     # Away from the yard the same button says where to go.
     page.evaluate("test24.teleport(0,-5)")
     page.wait_for_function("document.querySelector('#study').disabled", timeout=5000)
+    page.reload()
+    page.wait_for_function(READY, timeout=120000)
+    assert look(page, step) == 1, "the step read is kept after a reload"
 
 
 def run(opened):

@@ -1,6 +1,7 @@
 """Xi on the pier: only from 19:00 to 21:00 and after the main line, with a talk that keeps her, and no download otherwise."""
-DONE = """localStorage.setItem('floor-024.bells',JSON.stringify({version:1,found:['logbook','buoy']}));
-localStorage.setItem('floor-024.bells.map','1');"""
+from save_floor_024 import seed
+
+DONE = {"floor-024.bells": {"version": 1, "found": ["logbook", "buoy"]}, "floor-024.bells.map": "1"}
 DAY = 48 * 7  # a clear evening
 SEEN = """() => {
   let sword, body;
@@ -40,8 +41,8 @@ def run(opened):
         near(page)
         page.wait_for_timeout(1500)
         assert page.evaluate(SEEN) is None and not asked, asked
-        page.context.add_init_script(DONE + f"window.slot = {DAY} + {(18 + 59/60 - 9) * 2};")
-        page.reload()
+        page.context.add_init_script(f"window.slot = {DAY} + {(18 + 59/60 - 9) * 2};")
+        seed(page, DONE)
         page.wait_for_function("window.test24", timeout=120000)
         near(page)
         page.wait_for_timeout(1500)

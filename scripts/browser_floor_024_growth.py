@@ -1,4 +1,6 @@
 """Growth and drops: a kill gives experience and a level (shown in the HUD), a drop lies on the ground and is taken with a tap on a phone, and the bag survives a reload."""
+from save_floor_024 import KV, look, record
+
 PHONE = dict(viewport={"width": 844, "height": 390}, has_touch=True, is_mobile=True)
 READY = "window.test24 && document.querySelector('output').dataset.ready"
 
@@ -17,7 +19,7 @@ def run(opened):
         before = page.evaluate("test24.bag.items().length")
         page.locator("#inspect").tap()
         page.wait_for_function(f"test24.bag.items().length > {before} || test24.loot.pieces < 1", timeout=3000)
-        assert page.evaluate("JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:bag']||'null')") is not None, "the bag is written to this machine"
+        assert look(page, KV + "['floor-024:bag'] ?? null") is not None, "the bag is written to this machine"
         page.evaluate("test24.growth.add(test24.growth.need - test24.growth.exp - 1)")
         page.evaluate("test24.progress.killed({kind:'goblin',level:38,x:0,y:0,z:0})")
         page.evaluate("test24.progress.update(0)")
@@ -26,5 +28,5 @@ def run(opened):
         page.screenshot(path="NUL") if False else None
         page.reload()
         page.wait_for_function(READY, timeout=120000)
-        assert page.evaluate("JSON.parse((JSON.parse(localStorage.getItem('floor-024:save')||'{}').data||{})['floor-024:growth']).level") == 39
+        assert look(page, record("floor-024:growth") + ".level") == 39
         page.wait_for_function("document.querySelector('#lv b').textContent === 'Lv.39'", timeout=5000)
