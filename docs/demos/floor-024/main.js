@@ -439,7 +439,7 @@ const nearLayer = createNearLayer({scene,camera});
   let dayBoard = null, winter = null, warmLeft = 0;
   const sail = createSail();
   let lastTrip = null;
-  const quest = talkStory({get board() { return dayBoard; },get shop() { return shop; },get winter() { return winter; },get smithy() { return smithy; },get herbs() { return herbs; },get extras() { return [chests,rulers,pets,life]; },player:player.position,store,listed:params.get('flag'),skipAll:() => settings.get('skipStory'),ride:id => {
+  const quest = talkStory({get board() { return dayBoard; },get shop() { return shop; },get winter() { return winter; },get smithy() { return smithy; },get herbs() { return herbs; },get extras() { return [chests,rulers,pets,life]; },objective:() => sail.active && !sail.back && !quest.done2() ? '搭渡船去決鬥小島找禾恩' : null,player:player.position,store,listed:params.get('flag'),skipAll:() => settings.get('skipStory'),ride:id => {
       const why = travel.canBoard(id) || sail.start({to:id,back:id === 'dawn-harbor',reasons:lastTrip?.reasons ?? []});
       if (why) progress.say(why); else { sfx.play('ferry-whistle'); boardFrom.copy(player.position); face = true; }
       return why;
@@ -883,7 +883,7 @@ const nearLayer = createNearLayer({scene,camera});
     const road = zone.id ? null : land.road(...point);
     onRoad = Boolean(road);
     placeLabel = (road ? [road.name,road.stop ?? (road.to && '距'+road.to+' '+Math.round(road.left)+' m')]
-      : [zone.name || '帕納雷澤',city.islands.find(i => inside(point,i.polygon))?.name]).filter(Boolean).join(' · ');
+      : [zone.name || (sail.active ? '湖上渡船' : '帕納雷澤'),city.islands.find(i => inside(point,i.polygon))?.name]).filter(Boolean).join(' · ');
   }
   // The cut-in of a burst: the camera stands before the hero, a little to one side where no wall and no foe hides the face, and creeps closer.
   let side = null;

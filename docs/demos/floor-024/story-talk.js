@@ -146,7 +146,7 @@ export function talkStory(ctx, quest) {
     paused:() => director.playing || Boolean(owner()) || quest.paused(),
     view() {
       const view = quest.view(), name = unfound() ? null : here();
-      return {...view,objective:step()?.text ?? view.objective,prompt:view.prompt && !name ? view.prompt : name ? {target:'story',label:all()[name].label} : null,dialog:owner()?.view() ?? director.view() ?? view.dialog};
+      return {...view,objective:ctx.objective?.() ?? step()?.text ?? view.objective,prompt:view.prompt && !name ? view.prompt : name ? {target:'story',label:all()[name].label} : null,dialog:owner()?.view() ?? director.view() ?? view.dialog};
     }
   };
 }
